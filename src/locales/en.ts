@@ -17,6 +17,7 @@ export const en = {
     messagesWomen: [
       "Luma is built with women's safety first",
       'A safe place for women — meet people with peace of mind',
+      'No one you know can find you on Luma — not even by chance',
     ],
   },
   next: 'Continue',
