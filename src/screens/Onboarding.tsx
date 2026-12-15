@@ -9,6 +9,7 @@ import { isValidName, nameHasDigit } from '../utils/validateName.js'
 import { cityError, isValidCity } from '../utils/validateCity.js'
 import { signupErrorDetail, track, type SignupStep } from '../signupTrack.js'
 import { profileTextError, profileTextMessage } from '../utils/profileTextError.js'
+import { photoRejectCode, photoRejectMessage } from '../utils/photoRejectError.js'
 
 interface State {
   name: string
@@ -47,7 +48,8 @@ function isConnectionError(err: unknown): boolean {
  *  (`{"error":"photo_confirm_failed"}`), which used to be shown as-is. */
 function photoUploadErrorMessage(err: unknown): string {
   if ((err as { code?: unknown } | null | undefined)?.code === 'compress') return t.photoEditor.error
-  return t.photoGrid.uploadFailed
+  const code = photoRejectCode(err)
+  return code ? photoRejectMessage(code) : t.photoGrid.uploadFailed
 }
 
 function cityMessage(city: string): string | null {
@@ -229,6 +231,12 @@ export function Onboarding({ onComplete }: Props) {
       setPhotoUploaded(true)
       track('photo_ok', { step: 'photo', detail: 'file' })
     } catch (err) {
+      // Already on the profile: an earlier try landed and only its answer was lost.
+      if (photoRejectCode(err) === 'duplicate_photo') {
+        setPhotoUploaded(true)
+        track('photo_ok', { step: 'photo', detail: 'file' })
+        return
+      }
       track('photo_failed', { step: 'photo', detail: signupErrorDetail(err, 'file') })
       setPhotoPreview(null)
       window.Telegram?.WebApp?.showAlert?.(photoUploadErrorMessage(err))

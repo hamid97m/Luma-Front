@@ -1,6 +1,7 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { api } from '../src/api.js'
+import { t } from '../src/i18n.js'
 
 const EDITED = new File(['e'], 'photo.jpg', { type: 'image/jpeg' })
 vi.mock('../src/components/PhotoEditor.js', () => ({
@@ -30,5 +31,14 @@ describe('PhotoRequired photo editor wiring', () => {
     await waitFor(() =>
       expect(api.photos.upload).toHaveBeenCalledWith(EDITED),
     )
+  })
+
+  it('tells the user when the photo was removed before, instead of "try again"', async () => {
+    vi.mocked(api.photos.upload).mockRejectedValue(
+      Object.assign(new Error('{"error":"photo_previously_removed"}'), { status: 409 }))
+    const { container } = render(<PhotoRequired />)
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [EDITED] } })
+    fireEvent.click(await screen.findByTestId('editor-confirm'))
+    expect(await screen.findByText(t.photoGrid.previouslyRemoved)).toBeInTheDocument()
   })
 })

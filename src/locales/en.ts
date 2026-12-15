@@ -548,6 +548,8 @@ export const en = {
     onlyImages: 'Only image files are allowed',
     tooLarge: 'Photo must be under 20 MB',
     uploadFailed: "Upload didn't go through — try again",
+    duplicate: 'This photo is already on your profile. Pick another one.',
+    previouslyRemoved: 'This photo was removed from your profile before. Please add a different real photo of yourself.',
   },
   // Fullscreen photo viewer.
   viewer: {

@@ -14,6 +14,7 @@ import { isValidName, nameHasDigit } from '../utils/validateName.js'
 import { cityError } from '../utils/validateCity.js'
 import { icebreakerPromptIndex } from '../utils/icebreaker.js'
 import { profileTextError, profileTextMessage, type ProfileTextField } from '../utils/profileTextError.js'
+import { photoRejectCode, photoRejectMessage } from '../utils/photoRejectError.js'
 
 // Icebreaker prompts shown in the picker. `prompt` is stored verbatim on the
 // profile (free-text column), `icon` is the glyph tile, and `hint` is the
@@ -164,6 +165,10 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
       const p = await api.profile.get()
       setProfile(p)
       setUser(p)
+    } catch (err) {
+      const code = photoRejectCode(err)
+      if (!code) throw err
+      window.Telegram?.WebApp?.showAlert?.(photoRejectMessage(code))
     } finally {
       setUploading(null)
     }
@@ -180,6 +185,10 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
       const p = await api.profile.get()
       setProfile(p)
       setUser(p)
+    } catch (err) {
+      const code = photoRejectCode(err)
+      if (!code) throw err
+      window.Telegram?.WebApp?.showAlert?.(photoRejectMessage(code))
     } finally {
       setUploading(null)
     }

@@ -571,6 +571,8 @@ export const ar = {
     onlyImages: 'ملفات الصور فقط مسموح بها',
     tooLarge: 'يجب أن يكون حجم الصورة أقل من 20 ميغابايت',
     uploadFailed: 'فشل الرفع — حاول مجددًا',
+    duplicate: 'هذه الصورة موجودة بالفعل في ملفك. اختر صورة أخرى.',
+    previouslyRemoved: 'سبق أن أُزيلت هذه الصورة من ملفك. يرجى إضافة صورة حقيقية أخرى لك.',
   },
   // Fullscreen photo viewer.
   viewer: {
