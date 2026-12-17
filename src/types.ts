@@ -15,6 +15,10 @@ export interface UserProfile {
   photos: Array<{ id: string; url: string; position: number }>
   setupComplete: boolean
   paused?: boolean
+  /** An admin asked this user to verify their face (selfie check) before using the app. */
+  faceVerificationRequired?: boolean
+  /** Signup (not setupComplete): the face check is an onboarding step before the photo. */
+  faceVerificationSignup?: boolean
   /** Saved UI language; `null` for a brand-new user who hasn't picked one yet. */
   locale?: Locale | null
 }
@@ -358,3 +362,24 @@ export type AskLinkState =
   | { state: 'closed' }
   | { state: 'invalid' }
   | { state: 'ready'; view: AskRecipientView }
+
+/** Face verification (selfie check) — GET /face-verification/status. */
+export interface FaceVerificationStatus {
+  required: boolean
+  /** `review` = latest attempt waits for an admin; `rejected` = latest attempt was rejected (retry allowed). */
+  state: 'none' | 'review' | 'rejected'
+  verifiedAt: string | null
+  /** The face check is currently an onboarding step (signup mode). */
+  signupStep?: boolean
+}
+
+export type FacePose = 'front' | 'left' | 'right'
+
+/** 422 `face_check_failed` codes — the user retakes from the failing pose. */
+export type FaceCheckCode =
+  | 'no_face'
+  | 'multiple_faces'
+  | 'face_too_small'
+  | 'not_frontal'
+  | 'not_turned'
+  | 'same_side'

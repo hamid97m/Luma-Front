@@ -10,6 +10,8 @@ import { Splash } from './screens/Splash.js'
 import { Reconnect } from './screens/Reconnect.js'
 import { Blocked } from './screens/Blocked.js'
 import { PhotoRequired } from './screens/PhotoRequired.js'
+import { FaceVerify } from './screens/FaceVerify.js'
+import { onFaceVerificationRequired } from './faceGate.js'
 import { Onboarding } from './screens/Onboarding.js'
 import { LanguagePicker } from './screens/LanguagePicker.js'
 import { Login } from './screens/Login.js'
@@ -33,7 +35,7 @@ import { AskResults } from './screens/AskResults.js'
 import { readAskLaunch, useAskConfigStore, useAskDecisionStore, useMyAsksStore } from './components/ask/askUtils.js'
 import type { Match, UserProfile } from './types.js'
 
-type Screen = 'splash' | 'login' | 'onboarding' | 'main' | 'reconnect' | 'blocked' | 'photoRequired'
+type Screen = 'splash' | 'login' | 'onboarding' | 'main' | 'reconnect' | 'blocked' | 'photoRequired' | 'faceVerify'
 type Tab = 'discovery' | 'likes' | 'matches' | 'profile'
 
 const TABS: readonly Tab[] = ['discovery', 'likes', 'matches', 'profile']
@@ -153,6 +155,8 @@ export function App() {
   const [screen, setScreen] = useState<Screen>('splash')
   const [splashDone, setSplashDone] = useState(splashPlayed)
   const [authResult, setAuthResult] = useState<Exclude<Screen, 'splash'> | null>(null)
+  // Signup: the face check is an onboarding step (auth `faceVerificationSignup`).
+  const [faceSignup, setFaceSignup] = useState(false)
   // Locale the server returned from /auth/verify. Reconciled with the local
   // store only once the splash is over (see the advance effect below).
   const [serverLocale, setServerLocale] = useState<Locale | null | undefined>(undefined)
@@ -208,6 +212,16 @@ export function App() {
     setPlansOpen(false)
     setShowNotifyPrompt(false)
     setScreen('photoRequired')
+  }), [])
+
+  // Mid-session face-verification requirement (admin asked for a selfie
+  // check): same lock-down, onto the FaceVerify screen. A pause wins.
+  useEffect(() => onFaceVerificationRequired(() => {
+    setActiveChatMatch(null)
+    setShowSupport(false)
+    setPlansOpen(false)
+    setShowNotifyPrompt(false)
+    setScreen((s) => (s === 'photoRequired' ? s : 'faceVerify'))
   }), [])
 
   // Website only: the account was banned mid-use (see endSession in
@@ -410,8 +424,9 @@ export function App() {
       const gender = (partial as Partial<UserProfile>).gender
       if (gender) cacheGender(gender)
       setUser(partial as UserProfile)
-      setAuthResult(partial.paused ? 'photoRequired' : 'main')
+      setAuthResult(partial.paused ? 'photoRequired' : partial.faceVerificationRequired ? 'faceVerify' : 'main')
     } else {
+      setFaceSignup(!!partial.faceVerificationSignup)
       setAuthResult('onboarding')
     }
   }
@@ -507,6 +522,10 @@ export function App() {
     return <PhotoRequired />
   }
 
+  if (screen === 'faceVerify') {
+    return <FaceVerify />
+  }
+
   if (screen === 'reconnect') {
     return <Reconnect onRetry={() => window.location.reload()} />
   }
@@ -519,6 +538,7 @@ export function App() {
     }
     return (
       <Onboarding
+        faceCheck={faceSignup}
         onComplete={async () => {
           markReturningUser()
           const p = await api.profile.get()

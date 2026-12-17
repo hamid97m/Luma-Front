@@ -1,7 +1,8 @@
-import type { UserProfile, DiscoveryProfile, Match, Message, SwipeResult, SupportTicketListItem, SupportThread, SupportMessage, GiftCatalogItem, GiftIntro, PremiumStatus, SwipeLimitStatus, LikesResponse, DirectChatStatus, DirectChatResult, MessageRequest, SentRequest, ReferralStatus, TonPaysPaymentInfo, AskQuestion, AskVerdict, AskSummary, AskDetail, AskFriend, AskRecipientView, AskLinkState } from './types.js'
+import type { UserProfile, DiscoveryProfile, Match, Message, SwipeResult, SupportTicketListItem, SupportThread, SupportMessage, GiftCatalogItem, GiftIntro, PremiumStatus, SwipeLimitStatus, LikesResponse, DirectChatStatus, DirectChatResult, MessageRequest, SentRequest, ReferralStatus, TonPaysPaymentInfo, AskQuestion, AskVerdict, AskSummary, AskDetail, AskFriend, AskRecipientView, AskLinkState, FaceVerificationStatus } from './types.js'
 import type { Locale } from './i18n/locale.js'
 import { compressImage } from './utils/compress.js'
 import { clientHeaders, endSession, isInsideTelegram } from './session.js'
+import { notifyFaceVerificationRequired } from './faceGate.js'
 
 const BASE = import.meta.env.VITE_API_URL as string
 
@@ -41,6 +42,7 @@ async function request<T>(path: string, options?: RequestInit, opts?: { noAuth?:
   if (!res.ok) {
     const text = await res.text()
     if (res.status === 403 && text.includes('account_paused')) notifyAccountPaused()
+    else if (res.status === 403 && text.includes('face_verification_required')) notifyFaceVerificationRequired()
     const err = Object.assign(new Error(text), { status: res.status })
     // Website only: the session was rejected mid-use. Sign-in calls (/auth/*)
     // report their own failures; inside Telegram nothing changes.
@@ -108,7 +110,7 @@ async function compressForUpload(file: File): Promise<Blob> {
 }
 
 /** The `user` every sign-in endpoint answers with (same shape as /auth/verify). */
-export type AuthUser = Pick<UserProfile, 'id' | 'name' | 'setupComplete' | 'paused'> | UserProfile
+export type AuthUser = Pick<UserProfile, 'id' | 'name' | 'setupComplete' | 'paused' | 'faceVerificationRequired' | 'faceVerificationSignup'> | UserProfile
 
 /** Telegram Login Widget callback payload, posted as-is to /auth/telegram-web. */
 /** Exit-survey answer sent with DELETE /profile/me (Settings → Delete account). */
@@ -394,6 +396,18 @@ export const api = {
       }),
     linkEvent: (token: string, input: AskEventInput) =>
       request<void>(`${askLinkPath(token)}/events`, { method: 'POST', body: JSON.stringify(input) }),
+  },
+  faceVerification: {
+    status: () => request<FaceVerificationStatus>('/face-verification/status'),
+    // Three selfies as bare base64 JPEG (no `data:` prefix). Rejects with
+    // 422 { error: 'face_check_failed', code, pose? }, 409 already_in_review /
+    // not_required, 429 — parse with faceSubmitError() (components/faceVerify/camera).
+    // In signup mode (onboarding step) a success is { status: 'captured' }.
+    submit: (shots: { front: string; left: string; right: string }) =>
+      request<{ status: 'passed' | 'review' | 'captured' }>('/face-verification', {
+        method: 'POST',
+        body: JSON.stringify(shots),
+      }),
   },
   support: {
     list: () => request<{ tickets: SupportTicketListItem[] }>('/support/tickets'),

@@ -12,8 +12,11 @@ export type SignupEventName =
   | 'app_open' | 'auth_ok' | 'auth_failed' | 'login_view' | 'picker_view' | 'picker_done'
   | 'step_view' | 'photo_pick' | 'photo_ok' | 'photo_failed' | 'submit_ok' | 'submit_failed'
   | 'page_hidden'
+  // Face check signup step: camera_error detail = unsupported|denied|failed,
+  // rejected detail = the 422 code.
+  | 'face_camera_error' | 'face_submit' | 'face_captured' | 'face_rejected'
 
-export type SignupStep = 'picker' | 'name' | 'city' | 'age' | 'gender' | 'pref' | 'interests' | 'photo'
+export type SignupStep = 'picker' | 'name' | 'city' | 'age' | 'gender' | 'pref' | 'interests' | 'face' | 'photo'
 
 interface SignupEvent {
   name: SignupEventName

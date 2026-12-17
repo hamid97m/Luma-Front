@@ -10,6 +10,7 @@ import { cityError, isValidCity } from '../utils/validateCity.js'
 import { signupErrorDetail, track, type SignupStep } from '../signupTrack.js'
 import { profileTextError, profileTextMessage } from '../utils/profileTextError.js'
 import { photoRejectCode, photoRejectMessage } from '../utils/photoRejectError.js'
+import { FaceCheckFlow, type FaceCheckOutcome } from '../components/faceVerify/FaceCheckFlow.js'
 
 interface State {
   name: string
@@ -23,19 +24,16 @@ interface State {
 
 interface Props {
   onComplete: () => Promise<void>
+  /** Auth said the face check is a signup step (`faceVerificationSignup`). */
+  faceCheck?: boolean
 }
 
-const STEP_NAME = 0
-const STEP_CITY = 1
-const STEP_AGE = 2
-const STEP_GENDER = 3
-const STEP_PREF = 4
-const STEP_INTERESTS = 5
-const STEP_PHOTO = 6
-const TOTAL_STEPS = 7
+type StepName = Exclude<SignupStep, 'picker'>
 
-// Funnel name of each step, indexed by STEP_*.
-const STEP_NAMES: readonly SignupStep[] = ['name', 'city', 'age', 'gender', 'pref', 'interests', 'photo']
+// Step order; also each step's funnel name. The face check (when on) sits
+// right before the photo.
+const BASE_STEPS: readonly StepName[] = ['name', 'city', 'age', 'gender', 'pref', 'interests', 'photo']
+const FACE_STEPS: readonly StepName[] = ['name', 'city', 'age', 'gender', 'pref', 'interests', 'face', 'photo']
 
 /** No HTTP answer at all: offline, dropped, or the upload stalled. */
 function isConnectionError(err: unknown): boolean {
@@ -67,19 +65,25 @@ function genderLabel(gender: State['gender']): string {
   return ''
 }
 
-function isValid(step: number, state: State, photoUploaded: boolean): boolean {
-  if (step === STEP_NAME) return isValidName(state.name)
-  if (step === STEP_CITY) return isValidCity(state.city)
-  if (step === STEP_AGE) { const n = Number(state.age); return n >= 18 && n <= 99 }
-  if (step === STEP_GENDER) return state.gender !== ''
-  if (step === STEP_PREF) return state.pref !== ''
-  if (step === STEP_INTERESTS) return state.interests.length >= 3
-  if (step === STEP_PHOTO) return photoUploaded
+function isValid(step: StepName, state: State, photoUploaded: boolean, faceDone: boolean): boolean {
+  if (step === 'name') return isValidName(state.name)
+  if (step === 'city') return isValidCity(state.city)
+  if (step === 'age') { const n = Number(state.age); return n >= 18 && n <= 99 }
+  if (step === 'gender') return state.gender !== ''
+  if (step === 'pref') return state.pref !== ''
+  if (step === 'interests') return state.interests.length >= 3
+  if (step === 'face') return faceDone
+  if (step === 'photo') return photoUploaded
   return false
 }
 
-export function Onboarding({ onComplete }: Props) {
+export function Onboarding({ onComplete, faceCheck = false }: Props) {
   const [step, setStep] = useState(0)
+  // Face check step: on when auth asked for it, unless /status says it's off now.
+  const [faceStep, setFaceStep] = useState(faceCheck)
+  const [faceDone, setFaceDone] = useState(false)
+  const steps = faceStep ? FACE_STEPS : BASE_STEPS
+  const cur = steps[Math.min(step, steps.length - 1)]
   const [state, setState] = useState<State>({
     name: '', city: '', age: '', gender: '', pref: '', interests: [], bio: '',
   })
@@ -101,31 +105,54 @@ export function Onboarding({ onComplete }: Props) {
   const [tgPhotoFailed, setTgPhotoFailed] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  useEffect(() => { track('step_view', { step: STEP_NAMES[step] }) }, [step])
+  useEffect(() => { track('step_view', { step: cur }) }, [cur])
 
-  const valid = isValid(step, state, photoUploaded)
-  const cityHint = step === STEP_CITY ? cityMessage(state.city) : null
-  const onPhotoStep = step === STEP_PHOTO
+  useEffect(() => {
+    if (!faceCheck) return
+    let alive = true
+    api.faceVerification.status()
+      .then((s) => { if (alive && s.signupStep === false) setFaceStep(false) })
+      .catch(() => { /* keep the step; a 409 not_required on submit moves on anyway */ })
+    return () => { alive = false }
+  }, [faceCheck])
+
+  const valid = isValid(cur, state, photoUploaded, faceDone)
+  const cityHint = cur === 'city' ? cityMessage(state.city) : null
+  const onPhotoStep = cur === 'photo'
+  const onFaceStep = cur === 'face'
   const photoBusy = !!editingFile || !!uploadPhase || tgPhotoLoading
 
-  const back = () => setStep((s) => Math.max(0, s - 1))
+  // A face check already captured isn't shown again when stepping back/forward.
+  const stepFrom = (from: number, dir: 1 | -1) => {
+    let n = from + dir
+    if (steps[n] === 'face' && faceDone) n += dir
+    return Math.max(0, Math.min(steps.length - 1, n))
+  }
+  const back = () => setStep((s) => stepFrom(s, -1))
+
+  const onFaceOutcome = (outcome: FaceCheckOutcome) => {
+    // captured (or passed / in review / no longer required): on to the photo.
+    track('face_captured', { step: 'face', detail: outcome === 'captured' ? undefined : outcome.toLowerCase() })
+    setFaceDone(true)
+    setStep(steps.indexOf('photo'))
+  }
 
   const next = async (genderConfirmed = false) => {
     if (editingFile || uploadPhase || tgPhotoLoading || checkingName || saving) return
     // The interests step keeps its button clickable even below the minimum so the
     // tap can surface *why* it's blocked, instead of silently doing nothing.
-    if (step === STEP_INTERESTS && state.interests.length < 3) {
+    if (cur === 'interests' && state.interests.length < 3) {
       setInterestsError(true)
       haptic.notification('error')
       return
     }
     if (!valid) return
-    if (step === STEP_GENDER && !genderConfirmed) {
+    if (cur === 'gender' && !genderConfirmed) {
       haptic.selection()
       setGenderConfirmOpen(true)
       return
     }
-    if (step === STEP_NAME) {
+    if (cur === 'name') {
       // Let the server review the name before moving on. Only an explicit
       // rejection / limit blocks; a network or server error fails open (the
       // final save re-checks it anyway).
@@ -143,8 +170,8 @@ export function Onboarding({ onComplete }: Props) {
         setCheckingName(false)
       }
     }
-    if (step < TOTAL_STEPS - 1) {
-      setStep((s) => s + 1)
+    if (step < steps.length - 1) {
+      setStep((s) => stepFrom(s, 1))
     } else {
       setSaving(true)
       try {
@@ -169,7 +196,7 @@ export function Onboarding({ onComplete }: Props) {
           if (pe.kind === 'rejected' && pe.field === 'name') {
             // Nothing was saved — send them back to fix the name.
             setNameError(text)
-            setStep(STEP_NAME)
+            setStep(0)
           } else if (pe.kind === 'rejected' && pe.field === 'bio') {
             setBioError(text)
           } else {
@@ -190,9 +217,9 @@ export function Onboarding({ onComplete }: Props) {
   // uses Telegram's own accent.
   useMainButton({
     text: onPhotoStep ? t.onboarding.enter : t.onboarding.continue,
-    visible: !onPhotoStep && !photoBusy && !genderConfirmOpen,
+    visible: !onPhotoStep && !onFaceStep && !photoBusy && !genderConfirmOpen,
     // Step 4 stays enabled below the minimum so the tap can explain the block.
-    enabled: (valid || step === STEP_INTERESTS) && !saving && !checkingName && !photoBusy,
+    enabled: (valid || cur === 'interests') && !saving && !checkingName && !photoBusy,
     loading: saving || checkingName,
     onClick: () => { void next() },
   })
@@ -284,7 +311,7 @@ export function Onboarding({ onComplete }: Props) {
           className={`text-txt transition-opacity ${step === 0 ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}
         />
         <div className="flex-1 flex gap-1 pe-2">
-          {Array.from({ length: TOTAL_STEPS }).map((_, i) => (
+          {Array.from({ length: steps.length }).map((_, i) => (
             <div
               key={i}
               className={`h-1 flex-1 rounded-full transition-colors duration-500 ${i <= step ? 'bg-primary' : 'bg-surface-high'}`}
@@ -298,7 +325,7 @@ export function Onboarding({ onComplete }: Props) {
         <div key={step} className="animate-fade-up flex flex-col gap-5">
 
           {/* Step 0: Name */}
-          {step === STEP_NAME && (
+          {cur === 'name' && (
             <>
               <h2 className="text-[28px] font-medium leading-tight text-txt">{t.onboarding.nameQ}</h2>
               <Input
@@ -331,7 +358,7 @@ export function Onboarding({ onComplete }: Props) {
           )}
 
           {/* Step 1: City */}
-          {step === STEP_CITY && (
+          {cur === 'city' && (
             <>
               <h2 className="text-[28px] font-medium leading-tight text-txt">{t.onboarding.cityQ}</h2>
               <Input
@@ -349,7 +376,7 @@ export function Onboarding({ onComplete }: Props) {
           )}
 
           {/* Step 2: Age */}
-          {step === STEP_AGE && (
+          {cur === 'age' && (
             <>
               <h2 className="text-[28px] font-medium leading-tight text-txt">{t.onboarding.ageQ}</h2>
               <Input
@@ -372,7 +399,7 @@ export function Onboarding({ onComplete }: Props) {
           )}
 
           {/* Step 3: Gender */}
-          {step === STEP_GENDER && (
+          {cur === 'gender' && (
             <>
               <h2 className="text-[28px] font-medium leading-tight text-txt">{t.onboarding.iAm}</h2>
               <div className="flex flex-col gap-2.5">
@@ -403,7 +430,7 @@ export function Onboarding({ onComplete }: Props) {
           )}
 
           {/* Step 4: Preference */}
-          {step === STEP_PREF && (
+          {cur === 'pref' && (
             <>
               <h2 className="text-[28px] font-medium leading-tight text-txt">{t.onboarding.interestedIn}</h2>
               <div className="flex flex-col gap-2.5">
@@ -429,7 +456,7 @@ export function Onboarding({ onComplete }: Props) {
           )}
 
           {/* Step 5: Interests */}
-          {step === STEP_INTERESTS && (
+          {cur === 'interests' && (
             <>
               <div>
                 <h2 className="text-[28px] font-medium leading-tight text-txt">{t.onboarding.pickInterests}</h2>
@@ -454,8 +481,19 @@ export function Onboarding({ onComplete }: Props) {
             </>
           )}
 
-          {/* Step 6: Photo + Bio */}
-          {step === STEP_PHOTO && (
+          {/* Face check (signup mode) — its own start button and camera overlay. */}
+          {cur === 'face' && (
+            <FaceCheckFlow
+              mode="signup"
+              onOutcome={onFaceOutcome}
+              onCameraError={(reason) => track('face_camera_error', { step: 'face', detail: reason })}
+              onSubmit={() => track('face_submit', { step: 'face' })}
+              onRejected={(code) => track('face_rejected', { step: 'face', detail: code })}
+            />
+          )}
+
+          {/* Photo + Bio */}
+          {cur === 'photo' && (
             <>
               <h2 className="text-[28px] font-medium leading-tight text-txt">{t.onboarding.photoBio}</h2>
               <div className="flex gap-4">
@@ -536,9 +574,9 @@ export function Onboarding({ onComplete }: Props) {
       {/* Photo step always uses the in-app button (Luma colors, hidden while a
           photo is being chosen or uploaded). Other steps fall back to it only
           when Telegram provides no MainButton. */}
-      {(onPhotoStep ? photoUploaded && !photoBusy : !mainButtonSupported()) && (
+      {!onFaceStep && (onPhotoStep ? photoUploaded && !photoBusy : !mainButtonSupported()) && (
         <div className="relative z-10 px-6 pb-10 pt-4">
-          <Button block size="lg" onClick={() => { void next() }} disabled={saving || checkingName || (!onPhotoStep && !valid && step !== STEP_INTERESTS)}>
+          <Button block size="lg" onClick={() => { void next() }} disabled={saving || checkingName || (!onPhotoStep && !valid && cur !== 'interests')}>
             {saving || checkingName ? '…' : onPhotoStep ? t.onboarding.enter : t.onboarding.continue}
           </Button>
         </div>
