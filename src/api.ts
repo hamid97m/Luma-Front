@@ -1,6 +1,7 @@
 import type { UserProfile, DiscoveryProfile, Match, Message, SwipeResult, SupportTicketListItem, SupportThread, SupportMessage, GiftCatalogItem, GiftIntro, PremiumStatus, SwipeLimitStatus, LikesResponse, DirectChatStatus, DirectChatResult, MessageRequest, SentRequest, ReferralStatus, TonPaysPaymentInfo, AskQuestion, AskVerdict, AskSummary, AskDetail, AskFriend, AskRecipientView, AskLinkState, FaceVerificationStatus } from './types.js'
 import type { Locale } from './i18n/locale.js'
 import { compressImage } from './utils/compress.js'
+import { isLargeBody } from './utils/keepalive.js'
 import { clientHeaders, endSession, isInsideTelegram } from './session.js'
 import { notifyFaceVerificationRequired } from './faceGate.js'
 
@@ -34,7 +35,9 @@ async function request<T>(path: string, options?: RequestInit, opts?: { noAuth?:
   if (opts?.noAuth) delete headers.Authorization
   const res = await fetch(`${BASE}${path}`, {
     ...options,
-    keepalive: true,
+    // Browsers refuse a keepalive request whose body is over 64 KB (fetch
+    // throws before sending) — the face-check selfies are ~0.5 MB.
+    keepalive: !isLargeBody(options?.body),
     headers,
   })
   // 204 No Content (e.g. analytics events) has no JSON body.
