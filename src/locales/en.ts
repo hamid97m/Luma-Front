@@ -434,7 +434,7 @@ export const en = {
   },
   swipeLimit: {
     title: "You're out of swipes",
-    body: 'Free members get 20 swipes every 4 hours. The next batch unlocks when the timer ends.',
+    body: 'Free members get 10 swipes every 4 hours. The next batch unlocks when the timer ends.',
     untilRefill: 'until refill',
     pitchTitle: 'Swipe without limits',
     pitchBody: 'Premium removes the 4-hour limit — plus unlimited chat and more.',
