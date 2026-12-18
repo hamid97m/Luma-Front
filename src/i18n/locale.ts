@@ -36,12 +36,12 @@ export function mapCountryToLocale(country: string | null | undefined): Locale |
 
 /** First-open default: Telegram's language decides when it is Persian/Arabic;
  * otherwise (English, another language, or missing) the IP country decides;
- * otherwise Persian (the app's default). Many Persian/Arabic speakers run Telegram in English,
+ * otherwise English. Many Persian/Arabic speakers run Telegram in English,
  * which is why the country gets a say when Telegram is not decisive. */
 export function pickDefaultLocale(tgLang: string | null | undefined, country: string | null | undefined): Locale {
   const fromTelegram = mapTelegramLang(tgLang)
   if (fromTelegram !== 'en') return fromTelegram
-  return mapCountryToLocale(country) ?? 'fa'
+  return mapCountryToLocale(country) ?? 'en'
 }
 
 export const LOCALE_KEY = 'luma.locale'
@@ -119,7 +119,7 @@ export function setLocalePending(pending: boolean): void {
   }
 }
 
-/** Startup locale: saved choice → Persian/Arabic Telegram language → fa (default). */
+/** Startup locale: saved choice → Telegram client language → en. */
 /** Persian or Arabic when the launching Telegram account uses it, else null.
  * Only those two are decisive: many Persian/Arabic speakers run Telegram in
  * English, so English (or no language) still gets the first-open picker. */
@@ -136,8 +136,5 @@ export function detectInitialLocale(): Locale {
     typeof window !== 'undefined'
       ? window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code
       : undefined
-  // Persian is the app's default: only a Persian/Arabic Telegram changes it
-  // before the user picks a language (English Telegram still gets the picker).
-  const fromTelegram = mapTelegramLang(tgLang)
-  return readStoredLocale() ?? (fromTelegram === 'en' ? 'fa' : fromTelegram)
+  return readStoredLocale() ?? mapTelegramLang(tgLang)
 }

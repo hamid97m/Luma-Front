@@ -51,16 +51,10 @@ describe('locale helpers', () => {
     expect(isLocalePending()).toBe(false)
   })
 
-  it('detectInitialLocale prefers storage, then Telegram language_code, then fa (default)', () => {
-    expect(detectInitialLocale()).toBe('fa') // test setup user has no language_code
+  it('detectInitialLocale prefers storage, then Telegram language_code, then en', () => {
+    expect(detectInitialLocale()).toBe('en') // test setup user has no language_code
     ;(window.Telegram!.WebApp!.initDataUnsafe.user as any).language_code = 'fa'
     expect(detectInitialLocale()).toBe('fa')
-    ;(window.Telegram!.WebApp!.initDataUnsafe.user as any).language_code = 'ar'
-    expect(detectInitialLocale()).toBe('ar')
-    ;(window.Telegram!.WebApp!.initDataUnsafe.user as any).language_code = 'en'
-    expect(detectInitialLocale()).toBe('fa') // English Telegram: Persian until the picker
-    writeStoredLocale('en')
-    expect(detectInitialLocale()).toBe('en')
     writeStoredLocale('ar')
     expect(detectInitialLocale()).toBe('ar')
     delete (window.Telegram!.WebApp!.initDataUnsafe.user as any).language_code

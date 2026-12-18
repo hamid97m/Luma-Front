@@ -80,7 +80,7 @@ describe('LanguagePicker', () => {
     let resolveGeo!: (c: string | null) => void
     vi.mocked(prefetchGeoCountry).mockReturnValue(new Promise((r) => { resolveGeo = r }))
     const { unmount } = render(<LanguagePicker onDone={vi.fn()} />)
-    expect(screen.getByRole('radio', { name: 'فارسی' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true')
     await act(async () => { resolveGeo('AE') })
     expect(screen.getByRole('radio', { name: 'العربية' })).toHaveAttribute('aria-checked', 'true')
     unmount()
@@ -88,15 +88,15 @@ describe('LanguagePicker', () => {
     // Second mount: user taps before the answer arrives → their pick stands.
     vi.mocked(prefetchGeoCountry).mockReturnValue(new Promise((r) => { resolveGeo = r }))
     render(<LanguagePicker onDone={vi.fn()} />)
-    fireEvent.click(screen.getByRole('radio', { name: 'English' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'فارسی' }))
     await act(async () => { resolveGeo('AE') })
-    expect(screen.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'فارسی' })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('Telegram English + unknown country → Persian (the app default)', () => {
+  it('Telegram English + unknown country → English', () => {
     setTelegramLang('en')
     render(<LanguagePicker onDone={vi.fn()} />)
-    expect(screen.getByRole('radio', { name: 'فارسی' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'English' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('tapping a row switches the preview without committing; Continue persists and calls onDone', () => {

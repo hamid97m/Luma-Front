@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { useEffect } from 'react'
 import { en } from '../src/locales/en.js'
-import { fa } from '../src/locales/fa.js'
 
 // The real Splash holds the screen for 2.6s; collapse it so auth gating runs.
 vi.mock('../src/screens/Splash.js', () => ({
@@ -164,19 +163,18 @@ describe('App language-picker gating', () => {
   })
 
   it('picker Continue commits the choice and moves on to onboarding', async () => {
-    // No Telegram language and no country → picker preselects fa (the app's
-    // default), matching the store. (A Persian or Arabic Telegram client skips
-    // the picker entirely.)
-    useLocaleStore.getState().setLocale('fa')
+    // No Telegram language and no country → picker preselects en, matching the
+    // store. (A Persian or Arabic Telegram client skips the picker entirely.)
+    useLocaleStore.getState().setLocale('en')
     verifyWith(null)
     render(<App />)
     const group = await screen.findByRole('radiogroup')
     expect(group).toBeInTheDocument()
     // Continue with the preselected locale: no store change, so no remount —
     // the gating state alone must advance the screen.
-    fireEvent.click(screen.getByRole('button', { name: fa.language.continue }))
+    fireEvent.click(screen.getByRole('button', { name: en.language.continue }))
     expect(await screen.findByTestId('onboarding')).toBeInTheDocument()
-    expect(localStorage.getItem('luma.locale')).toBe('fa')
+    expect(localStorage.getItem('luma.locale')).toBe('en')
     // Recorded per account so a remount / next launch of THIS account skips the picker.
     expect(localStorage.getItem('luma.locale.chosen_tg_id')).toBe('123')
   })
