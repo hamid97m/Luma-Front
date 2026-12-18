@@ -6,6 +6,7 @@ import { SentRequestsSection } from '../components/requests/SentRequestsSection.
 import { Avatar, Badge, Icon } from '../components/ui/index.js'
 import { MatchesEmpty } from '../components/MatchesEmpty.js'
 import { PremiumBadge } from '../components/premium/PremiumBadge.js'
+import { VerifiedMark } from '../components/verified/VerifiedMark.js'
 import { haptic } from '../telegram.js'
 import { useAuthStore, useRequestsStore } from '../store.js'
 import { subscribe, useRealtimeStore } from '../realtime.js'
@@ -202,6 +203,7 @@ export function Matches({ onOpenChat, onStartDiscovering, refreshKey, activeChat
                 <p className="font-medium text-[16px] text-txt truncate flex items-center gap-1.5">
                   <span className="truncate">{match.user.name}</span>
                   {match.user.premium && <PremiumBadge size={16} />}
+                  {match.user.verified && <VerifiedMark size={17} />}
                 </p>
                 {typingByMatch[match.id] ? (
                   <p className="text-[13px] text-primary truncate flex">

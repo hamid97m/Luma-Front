@@ -1,5 +1,10 @@
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { MatchPopup } from '../src/components/MatchPopup.js'
 
 const MATCH = {

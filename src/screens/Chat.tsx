@@ -18,6 +18,7 @@ import { BlockSheet } from '../components/BlockSheet.js'
 import { GiftPickerSheet } from '../components/gifts/GiftPickerSheet.js'
 import { PaywallSheet } from '../components/premium/PaywallSheet.js'
 import { PremiumBadge } from '../components/premium/PremiumBadge.js'
+import { VerifiedMark } from '../components/verified/VerifiedMark.js'
 import { useAuthStore, usePremiumStore } from '../store.js'
 import { markReportTooltipSeen, reportTooltipSeen } from '../utils/reportTooltip.js'
 import { premiumSendBlocked } from '../utils/premium.js'
@@ -25,6 +26,7 @@ import { replyLimit } from '../utils/replyLimit.js'
 import { Avatar, Button, Icon, IconButton } from '../components/ui/index.js'
 import { t } from '../i18n.js'
 import type { LocalMessage, Match } from '../types.js'
+import { isInsideTelegram } from '../session.js'
 
 interface Props {
   match: Match
@@ -392,6 +394,7 @@ export function Chat({ match, myUserId, onBack }: Props) {
                 {match.user.age != null && <span className="text-txt2 font-normal">, {match.user.age}</span>}
               </span>
               {match.user.premium && <PremiumBadge size={16} />}
+              {match.user.verified && <VerifiedMark size={17} />}
             </p>
             {theyAreTyping && (
               <span className="absolute inset-x-0 bottom-0 flex text-[12px] leading-4 text-primary">
@@ -494,7 +497,8 @@ export function Chat({ match, myUserId, onBack }: Props) {
             onCancelEdit={cancelEdit}
             replyingToBody={replyingTo ? replySnippet(replyingTo) : null}
             onCancelReply={cancelReply}
-            onGiftClick={() => setGiftOpen(true)}
+            // Gifts are paid with Telegram Stars — no gift button on web / the Android app.
+            onGiftClick={isInsideTelegram() ? () => setGiftOpen(true) : undefined}
             // Editing a sent message stays possible while waiting.
             locked={locked && !editingId}
             notice={editingId || limit === 'none' ? null : locked ? t.chat.awaitingReply : t.chat.oneMessageNotice}

@@ -101,3 +101,17 @@ export const useRequestsStore = create<RequestsState>()((set) => ({
     set({ received: [], sent: [] })
   },
 }))
+
+interface VerifyState {
+  open: boolean
+  start: () => void
+  close: () => void
+}
+
+// The voluntary "get the verified badge" selfie flow. One overlay is mounted
+// in App; My Profile and the badge's info sheet both start it from here.
+export const useVerifyStore = create<VerifyState>()((set) => ({
+  open: false,
+  start: () => set({ open: true }),
+  close: () => set({ open: false }),
+}))

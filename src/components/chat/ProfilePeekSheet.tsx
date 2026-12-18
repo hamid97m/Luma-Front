@@ -1,6 +1,7 @@
 import { t } from '../../i18n.js'
 import { Sheet, Button, Icon } from '../ui/index.js'
 import { PremiumBadge } from '../premium/PremiumBadge.js'
+import { VerifiedTag } from '../verified/VerifiedTag.js'
 import type { Match } from '../../types.js'
 
 interface ProfilePeekSheetProps {
@@ -20,6 +21,7 @@ export function ProfilePeekSheet({ user, onClose, onReport, onSendGift }: Profil
             {user.age != null && <span className="text-txt2 font-normal">, {user.age}</span>}
           </span>
           {user.premium && <PremiumBadge size={18} />}
+          {user.verified && <VerifiedTag name={user.name} />}
         </h2>
         <button
           type="button"

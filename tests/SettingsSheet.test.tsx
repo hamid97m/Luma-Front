@@ -57,12 +57,13 @@ describe('SettingsSheet', () => {
     })
   })
 
-  it('reflects the correct aria-checked state (checked means active/enabled, not paused)', () => {
+  // The switch is labelled "Pause my account", so ON means paused (04bc9210).
+  it('reflects the correct aria-checked state (checked means paused, not active)', () => {
     const { rerender } = render(<SettingsSheet isActive={true} onPauseChange={vi.fn()} onClose={vi.fn()} />)
-    expect(pauseSwitch()).toHaveAttribute('aria-checked', 'true')
+    expect(pauseSwitch()).toHaveAttribute('aria-checked', 'false')
 
     rerender(<SettingsSheet isActive={false} onPauseChange={vi.fn()} onClose={vi.fn()} />)
-    expect(pauseSwitch()).toHaveAttribute('aria-checked', 'false')
+    expect(pauseSwitch()).toHaveAttribute('aria-checked', 'true')
   })
 
   it('disables the pause toggle while the change is in flight', async () => {

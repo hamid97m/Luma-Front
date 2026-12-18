@@ -1,4 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -24,6 +29,11 @@ import { openInvoice, haptic } from '../src/telegram.js'
 import { usePremiumStore } from '../src/store.js'
 import { PremiumCard } from '../src/components/premium/PremiumCard.js'
 import { MyProfile } from '../src/screens/MyProfile.js'
+import { t } from '../src/i18n.js'
+
+// The card and the paywall sheet both carry the "Luma Premium" title, so the
+// sheet is identified by its own pitch line.
+const paywallSubtitle = () => screen.queryByText(t.premium.subtitle)
 
 const DAY_MS = 86_400_000
 
@@ -74,9 +84,11 @@ describe('PremiumCard', () => {
     vi.mocked(api.premium.status).mockResolvedValue({ enabled: true, premiumUntil: null, plans: [] })
     render(<PremiumCard />)
 
+    expect(paywallSubtitle()).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Get Premium' }))
 
-    await waitFor(() => expect(screen.getByText('Luma Premium')).toBeInTheDocument())
+    await waitFor(() => expect(paywallSubtitle()).toBeInTheDocument())
+    expect(screen.getAllByText('Luma Premium')).toHaveLength(2) // card + sheet title
   })
 
   it('an active subscriber still sees the card even when the global toggle is off', () => {
@@ -108,7 +120,7 @@ describe('PremiumCard', () => {
     render(<PremiumCard />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Get Premium' }))
-    await waitFor(() => expect(screen.getByText('Luma Premium')).toBeInTheDocument())
+    await waitFor(() => expect(paywallSubtitle()).toBeInTheDocument())
 
     await userEvent.click(screen.getByText('1 Month'))
     await userEvent.click(screen.getByRole('button', { name: /Continue/ }))
@@ -120,7 +132,8 @@ describe('PremiumCard', () => {
     await waitFor(() => expect(screen.getByText('Active')).toBeInTheDocument(), { timeout: 4000 })
     // ...and the sheet must have survived long enough to fire its success haptic and close itself.
     expect(haptic.notification).toHaveBeenCalledWith('success')
-    await waitFor(() => expect(screen.queryByText('Luma Premium')).not.toBeInTheDocument(), { timeout: 4000 })
+    await waitFor(() => expect(paywallSubtitle()).not.toBeInTheDocument(), { timeout: 4000 })
+    expect(screen.queryByText('1 Month')).not.toBeInTheDocument()
   })
 })
 
@@ -144,7 +157,7 @@ describe('MyProfile premium card smoke test', () => {
 
     render(<MyProfile onOpenSupport={vi.fn()} />)
 
-    await waitFor(() => screen.getByText('My Profile 👤'))
+    await waitFor(() => screen.getByText('My profile'))
     expect(screen.getByText('Active')).toBeInTheDocument()
   })
 })

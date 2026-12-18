@@ -28,6 +28,7 @@ import { MyProfile } from './screens/MyProfile.js'
 import { Chat } from './screens/Chat.js'
 import { Support } from './screens/Support.js'
 import { PaywallSheet } from './components/premium/PaywallSheet.js'
+import { VerifyFlowOverlay } from './components/verified/VerifyFlowOverlay.js'
 import { InviteSheet } from './components/referrals/InviteSheet.js'
 import { BottomNav } from './components/BottomNav.js'
 import { NotifyPrompt } from './components/NotifyPrompt.js'
@@ -664,6 +665,8 @@ export function App() {
         />
         {showNotifyPrompt && <NotifyPrompt onDone={() => setShowNotifyPrompt(false)} />}
       </div>
+      {/* Voluntary face check for the verified badge (started from My Profile or a badge's sheet). */}
+      <VerifyFlowOverlay />
     </>
   )
 }

@@ -3,6 +3,7 @@ import { relativeTime } from '../i18n/format.js'
 import { needsInPageBack, useBackButton } from '../telegram.js'
 import { Icon } from './ui/index.js'
 import { PremiumBadge } from './premium/PremiumBadge.js'
+import { VerifiedTag } from './verified/VerifiedTag.js'
 import type { LikerProfile } from '../types.js'
 
 interface Props {
@@ -65,6 +66,7 @@ export function LikerProfileSheet({ liker, busy, onClose, onPass, onLikeBack }: 
               {liker.age != null ? `, ${liker.age}` : ''}
             </span>
             {liker.premium && <PremiumBadge size={20} />}
+            {liker.verified && <VerifiedTag name={liker.name} variant="overlay" />}
           </h1>
           {liker.location && <p className="mt-0.5 text-[14px] text-white/85">{liker.location}</p>}
         </div>

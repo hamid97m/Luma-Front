@@ -112,7 +112,7 @@ describe('Onboarding signup tracking', () => {
     expect(showAlert).not.toHaveBeenCalled()
   })
 
-  it('does not retry a server rejection, and shows a readable message instead of the raw error', async () => {
+  it('does not auto-retry a server rejection: shows a readable message with a retry button', async () => {
     const showAlert = vi.fn()
     Object.assign(window.Telegram!.WebApp!, { showAlert })
     vi.mocked(api.photos.upload).mockRejectedValue(
@@ -120,18 +120,39 @@ describe('Onboarding signup tracking', () => {
     const { container } = render(<Onboarding onComplete={vi.fn()} />)
     await goToPhotoStep()
     pickAndConfirm(container)
-    await waitFor(() => expect(showAlert).toHaveBeenCalledWith(t.photoGrid.uploadFailed))
+    expect(await screen.findByText(t.photoGrid.uploadFailed)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: t.photoGrid.retry })).toBeInTheDocument()
     expect(api.photos.upload).toHaveBeenCalledTimes(1)
+    expect(showAlert).not.toHaveBeenCalled()
   })
 
-  it('gives up after the retry also fails', async () => {
-    const showAlert = vi.fn()
-    Object.assign(window.Telegram!.WebApp!, { showAlert })
+  it('after the quiet retry also fails, the retry button sends the same cropped photo again', async () => {
     vi.mocked(api.photos.upload).mockRejectedValue(new Error('storage_put_failed'))
     const { container } = render(<Onboarding onComplete={vi.fn()} />)
     await goToPhotoStep()
     pickAndConfirm(container)
-    await waitFor(() => expect(showAlert).toHaveBeenCalledWith(t.photoGrid.uploadFailed))
+    const retry = await screen.findByRole('button', { name: t.photoGrid.retry })
     expect(api.photos.upload).toHaveBeenCalledTimes(2)
+    const cropped = vi.mocked(api.photos.upload).mock.calls[0][0]
+
+    vi.mocked(api.photos.upload).mockResolvedValue({ id: 'p1', url: 'u', position: 0 } as never)
+    fireEvent.click(retry)
+    await waitFor(() => expect(track).toHaveBeenCalledWith('photo_ok', { step: 'photo', detail: 'file' }))
+    expect(api.photos.upload).toHaveBeenCalledTimes(3)
+    expect(vi.mocked(api.photos.upload).mock.calls[2][0]).toBe(cropped)
+    expect(screen.queryByRole('button', { name: t.photoGrid.retry })).not.toBeInTheDocument()
+    expect(screen.queryByTestId('editor-confirm')).not.toBeInTheDocument()
+  })
+
+  it('a refused photo (already removed) gets no retry button', async () => {
+    const showAlert = vi.fn()
+    Object.assign(window.Telegram!.WebApp!, { showAlert })
+    vi.mocked(api.photos.upload).mockRejectedValue(
+      Object.assign(new Error('{"error":"photo_previously_removed"}'), { status: 409 }))
+    const { container } = render(<Onboarding onComplete={vi.fn()} />)
+    await goToPhotoStep()
+    pickAndConfirm(container)
+    await waitFor(() => expect(showAlert).toHaveBeenCalledWith(t.photoGrid.previouslyRemoved))
+    expect(screen.queryByRole('button', { name: t.photoGrid.retry })).not.toBeInTheDocument()
   })
 })

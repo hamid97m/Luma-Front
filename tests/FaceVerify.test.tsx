@@ -77,6 +77,25 @@ describe('FaceVerify screen', () => {
     expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled()
   })
 
+  it('waiting screen asks again and reloads once the check is over (or the new photo was refused)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      status('review')
+      render(<FaceVerify />)
+      expect(await screen.findByText(t.faceVerify.reviewTitle)).toBeInTheDocument()
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(reload).not.toHaveBeenCalled()
+      vi.mocked(api.faceVerification.status).mockResolvedValue({ required: true, state: 'review', verifiedAt: null, photoMismatch: true })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(reload).toHaveBeenCalledTimes(1)
+      vi.mocked(api.faceVerification.status).mockResolvedValue({ required: false, state: 'none', verifiedAt: 'x' })
+      await vi.advanceTimersByTimeAsync(5000)
+      expect(reload).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('status rejected → intro with the "not accepted" note, privacy copy and the trust line', async () => {
     status('rejected')
     render(<FaceVerify />)

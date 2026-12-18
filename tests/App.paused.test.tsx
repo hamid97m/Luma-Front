@@ -15,6 +15,7 @@ vi.mock('../src/api.ts', () => ({
     matches: { list: vi.fn(), unreadCount: vi.fn(() => Promise.resolve({ count: 0 })) },
     likes: { unreadCount: vi.fn(() => Promise.resolve({ count: 0 })) },
     premium: { status: vi.fn(() => Promise.reject(new Error('n/a'))) },
+    faceVerification: { status: vi.fn(() => Promise.reject(new Error('n/a'))), submit: vi.fn() },
     referrals: { me: vi.fn(() => Promise.reject(new Error('n/a'))) },
   },
 }))

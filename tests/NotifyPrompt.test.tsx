@@ -1,5 +1,10 @@
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, afterEach } from 'vitest'
+import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest'
 import { NotifyPrompt } from '../src/components/NotifyPrompt.js'
 import { api } from '../src/api.js'
 
@@ -41,7 +46,7 @@ describe('NotifyPrompt', () => {
     const onDone = vi.fn()
     render(<NotifyPrompt onDone={onDone} />)
 
-    fireEvent.click(screen.getByText('Enable notifications'))
+    fireEvent.click(screen.getByText('Turn on notifications'))
 
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(api.profile.setWriteAccess).toHaveBeenCalledWith(true)
@@ -57,7 +62,7 @@ describe('NotifyPrompt', () => {
     const onDone = vi.fn()
     render(<NotifyPrompt onDone={onDone} />)
 
-    fireEvent.click(screen.getByText('Enable notifications'))
+    fireEvent.click(screen.getByText('Turn on notifications'))
 
     await waitFor(() => expect(onDone).toHaveBeenCalled())
     expect(api.profile.setWriteAccess).not.toHaveBeenCalled()

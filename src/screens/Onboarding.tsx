@@ -89,6 +89,8 @@ export function Onboarding({ onComplete, faceCheck = false }: Props) {
   })
   const [photoUploaded, setPhotoUploaded] = useState(false)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  // The cropped photo whose upload failed (+ why), kept so it can be sent again as-is.
+  const [failedPhoto, setFailedPhoto] = useState<{ file: File; message: string } | null>(null)
   const [uploadPhase, setUploadPhase] = useState<{ phase: 'processing' | 'uploading' | 'finalizing'; progress: number } | null>(null)
   const [saving, setSaving] = useState(false)
   // Server-side review of the name (POST /profile/me/check-text) in flight.
@@ -239,6 +241,7 @@ export function Onboarding({ onComplete, faceCheck = false }: Props) {
     if (photoPreview) URL.revokeObjectURL(photoPreview)
     const preview = URL.createObjectURL(file)
     setPhotoPreview(preview)
+    setFailedPhoto(null)
     setUploadPhase({ phase: 'processing', progress: 0 })
     const upload = () => api.photos.upload(file, (progress, phase = 'uploading') => setUploadPhase({
       phase: phase === 'finalizing' || progress >= 100 ? 'finalizing' : 'uploading',
@@ -265,8 +268,14 @@ export function Onboarding({ onComplete, faceCheck = false }: Props) {
         return
       }
       track('photo_failed', { step: 'photo', detail: signupErrorDetail(err, 'file') })
-      setPhotoPreview(null)
-      window.Telegram?.WebApp?.showAlert?.(photoUploadErrorMessage(err))
+      if (photoRejectCode(err)) {
+        // This file is refused: another photo is needed.
+        setPhotoPreview(null)
+        window.Telegram?.WebApp?.showAlert?.(photoUploadErrorMessage(err))
+      } else {
+        // Keep the cropped photo on the tile, with a retry button under it.
+        setFailedPhoto({ file, message: photoUploadErrorMessage(err) })
+      }
     } finally {
       setUploadPhase(null)
     }
@@ -543,6 +552,14 @@ export function Onboarding({ onComplete, faceCheck = false }: Props) {
                   )}
                 </div>
               </div>
+              {failedPhoto && !uploadPhase && !photoUploaded && (
+                <div className="flex items-center gap-3 bg-surface rounded-m3-md px-3.5 py-3" role="alert">
+                  <p className="flex-1 text-error text-[13px] leading-relaxed">{failedPhoto.message}</p>
+                  <Button size="sm" className="flex-none" onClick={() => { void handlePhotoFile(failedPhoto.file) }}>
+                    {t.photoGrid.retry}
+                  </Button>
+                </div>
+              )}
               {!photoUploaded && !tgPhotoFailed && telegramHasPhoto() && (
                 <Button
                   variant="tonal"

@@ -6,6 +6,7 @@ import { Button, Icon } from '../ui/index.js'
 import { BlockSheet } from '../BlockSheet.js'
 import { ReportSheet } from '../ReportSheet.js'
 import { PremiumBadge } from '../premium/PremiumBadge.js'
+import { VerifiedTag } from '../verified/VerifiedTag.js'
 
 export type RequestAction = 'accept' | 'ignore'
 
@@ -73,6 +74,7 @@ export function RequestProfileSheet({ request, busy, error, onClose, onAccept, o
                 {user.age != null ? `, ${user.age}` : ''}
               </span>
               {user.premium && <PremiumBadge size={20} />}
+              {user.verified && <VerifiedTag name={user.name} variant="overlay" />}
             </h1>
             {user.location && <p className="mt-0.5 text-[14px] text-white/85">{user.location}</p>}
           </div>

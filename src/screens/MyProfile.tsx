@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
-import { useAuthStore, useReferralStore } from '../store.js'
+import { useAuthStore, useReferralStore, useVerifyStore } from '../store.js'
 import type { UserProfile } from '../types.js'
 import { SettingsSheet } from '../components/SettingsSheet.js'
 import { PhotoEditor } from '../components/PhotoEditor.js'
 import { PhotoUploadProgress } from '../components/PhotoUploadProgress.js'
 import { PremiumCard } from '../components/premium/PremiumCard.js'
+import { VerifiedInfoSheet } from '../components/verified/VerifiedInfoSheet.js'
+import { VERIFIED_GREEN } from '../components/verified/colors.js'
 import { Card, IconButton, Icon, Sheet } from '../components/ui/index.js'
 import type { IconName } from '../components/ui/index.js'
 import { haptic } from '../telegram.js'
@@ -90,7 +92,10 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
   const [answerError, setAnswerError] = useState('')
   const [promptPicker, setPromptPicker] = useState(false)
   const [uploading, setUploading] = useState<{ slotId: string; phase: 'processing' | 'uploading' | 'finalizing'; progress: number } | null>(null)
+  // A cropped photo whose upload failed, kept so it can be retried as-is.
+  const [failedUpload, setFailedUpload] = useState<{ file: File; slotId: string; replaceId?: string; preview: string } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [verifiedInfoOpen, setVerifiedInfoOpen] = useState(false)
   const [editing, setEditing] = useState<{ file: File; slotId: string; replaceId?: string } | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   // The photo whose action sheet (change / set-main / delete) is open.
@@ -154,44 +159,38 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
     save({ looking_for: l })
   }
 
-  const handlePhotoUpload = async (file: File, slotId: string) => {
+  // Upload (or, with replaceId, replace) the cropped photo. Any failure that
+  // isn't the file itself being refused keeps the cropped file on its slot
+  // with a retry button — no picking and cropping the same photo again.
+  const runPhotoUpload = async (file: File, slotId: string, replaceId?: string) => {
+    setFailedUpload((prev) => {
+      if (prev) URL.revokeObjectURL(prev.preview)
+      return null
+    })
     setUploading({ slotId, phase: 'processing', progress: 0 })
+    const onProgress = (progress: number, phase: 'uploading' | 'finalizing' = 'uploading') => setUploading({
+      slotId,
+      phase: phase === 'finalizing' || progress >= 100 ? 'finalizing' : 'uploading',
+      progress,
+    })
     try {
-      await api.photos.upload(file, (progress, phase = 'uploading') => setUploading({
-        slotId,
-        phase: phase === 'finalizing' || progress >= 100 ? 'finalizing' : 'uploading',
-        progress,
-      }))
+      if (replaceId) await api.photos.replace(replaceId, file, onProgress)
+      else await api.photos.upload(file, onProgress)
       const p = await api.profile.get()
       setProfile(p)
       setUser(p)
     } catch (err) {
       const code = photoRejectCode(err)
-      if (!code) throw err
-      window.Telegram?.WebApp?.showAlert?.(photoRejectMessage(code))
+      if (code) window.Telegram?.WebApp?.showAlert?.(photoRejectMessage(code))
+      else setFailedUpload({ file, slotId, replaceId, preview: URL.createObjectURL(file) })
     } finally {
       setUploading(null)
     }
   }
 
-  const handlePhotoReplace = async (file: File, slotId: string, photoId: string) => {
-    setUploading({ slotId, phase: 'processing', progress: 0 })
-    try {
-      await api.photos.replace(photoId, file, (progress, phase = 'uploading') => setUploading({
-        slotId,
-        phase: phase === 'finalizing' || progress >= 100 ? 'finalizing' : 'uploading',
-        progress,
-      }))
-      const p = await api.profile.get()
-      setProfile(p)
-      setUser(p)
-    } catch (err) {
-      const code = photoRejectCode(err)
-      if (!code) throw err
-      window.Telegram?.WebApp?.showAlert?.(photoRejectMessage(code))
-    } finally {
-      setUploading(null)
-    }
+  const discardFailedUpload = () => {
+    if (failedUpload) URL.revokeObjectURL(failedUpload.preview)
+    setFailedUpload(null)
   }
 
   const handlePhotoDelete = async (photoId: string) => {
@@ -243,6 +242,9 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
   }
 
   const photos = profile.photos.sort((a, b) => a.position - b.position)
+  // Verified-badge state. The verify flow (mounted in App) refreshes the store
+  // user, so the store wins over this screen's own copy. Absent = older backend.
+  const faceVerification = storeUser?.faceVerification ?? profile.faceVerification
 
   return (
     <div className="flex flex-col h-full overflow-y-auto pb-6">
@@ -265,7 +267,34 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
             const photo = photos[i]
             return (
               <div key={slotId} className={`slot-${slotId} relative rounded-m3-md overflow-hidden`}>
-                {photo ? (
+                {failedUpload?.slotId === slotId && !uploading ? (
+                  <div className="relative w-full h-full">
+                    <img src={failedUpload.preview} alt="" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-1" style={{ background: 'rgba(0,0,0,.55)' }} role="alert">
+                      <span className="text-[11px] text-white font-medium text-center leading-tight">{t.photoGrid.notUploaded}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          haptic.selection()
+                          void runPhotoUpload(failedUpload.file, failedUpload.slotId, failedUpload.replaceId)
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-primary text-white text-[11px] font-medium h-7 px-2.5"
+                      >
+                        <Icon name="refresh" size={13} />
+                        {t.photoGrid.retry}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={discardFailedUpload}
+                      aria-label={t.photoGrid.discard}
+                      className="absolute top-1 end-1 w-6 h-6 rounded-full flex items-center justify-center text-white"
+                      style={{ background: 'rgba(0,0,0,.5)' }}
+                    >
+                      <Icon name="x" size={13} />
+                    </button>
+                  </div>
+                ) : photo ? (
                   <>
                     <img
                       src={photo.url}
@@ -316,6 +345,54 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
           })}
         </div>
 
+        {faceVerification === 'none' && (
+          <button
+            type="button"
+            data-testid="verify-cta"
+            onClick={() => { haptic.selection(); useVerifyStore.getState().start() }}
+            className="w-full text-start bg-primary-container rounded-m3-lg p-3.5 flex items-center gap-3.5 transition-colors"
+          >
+            <span className="w-11 h-11 rounded-[15px] bg-bg flex-none flex items-center justify-center">
+              <Icon name="verified" size={24} style={{ color: VERIFIED_GREEN }} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-semibold text-on-primary-container">{t.verified.ctaTitle}</span>
+              <span className="block text-[12px] text-on-primary-container/70">{t.verified.ctaSub}</span>
+            </span>
+            <Icon name="chevron-right" size={18} className="rtl:-scale-x-100 text-primary flex-none" />
+          </button>
+        )}
+
+        {faceVerification === 'review' && (
+          <div data-testid="verify-review" className="w-full bg-surface rounded-m3-lg p-3.5 flex items-center gap-3.5">
+            <span className="w-11 h-11 rounded-[15px] bg-bg text-txt2 flex-none flex items-center justify-center">
+              <Icon name="clock" size={20} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-medium text-txt">{t.verified.reviewRowTitle}</span>
+              <span className="block text-[12px] text-txt2">{t.verified.reviewRowSub}</span>
+            </span>
+          </div>
+        )}
+
+        {faceVerification === 'verified' && (
+          <button
+            type="button"
+            data-testid="verify-own"
+            onClick={() => { haptic.selection(); setVerifiedInfoOpen(true) }}
+            className="w-full text-start bg-surface rounded-m3-lg p-3.5 flex items-center gap-3.5 transition-colors hover:bg-surface-high"
+          >
+            <span className="w-11 h-11 rounded-[15px] bg-bg flex-none flex items-center justify-center">
+              <Icon name="verified" size={24} style={{ color: VERIFIED_GREEN }} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-medium text-txt">{t.verified.ownTitle}</span>
+              <span className="block text-[12px] text-txt2">{t.verified.ownSub}</span>
+            </span>
+            <Icon name="chevron-right" size={18} className="rtl:-scale-x-100 text-txt2 flex-none" />
+          </button>
+        )}
+
         <PremiumCard />
 
         {referralEnabled && (
@@ -337,7 +414,7 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
 
         {/* Name */}
         <InfoCard>
-          <FieldLabel>{t.profile.nameLabel} <Icon name="verified" size={13} className="text-primary" /></FieldLabel>
+          <FieldLabel>{t.profile.nameLabel}{faceVerification === 'verified' && <Icon name="verified" size={13} style={{ color: VERIFIED_GREEN }} />}</FieldLabel>
           <input
             value={name}
             onChange={(e) => {
@@ -590,6 +667,8 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
         </div>
       </Sheet>
 
+      <VerifiedInfoSheet own open={verifiedInfoOpen} onClose={() => setVerifiedInfoOpen(false)} />
+
       {settingsOpen && (
         <SettingsSheet
           isActive={profile.is_active}
@@ -605,8 +684,7 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
           onConfirm={async (edited) => {
             const { slotId, replaceId } = editing
             setEditing(null)
-            if (replaceId) await handlePhotoReplace(edited, slotId, replaceId)
-            else await handlePhotoUpload(edited, slotId)
+            await runPhotoUpload(edited, slotId, replaceId)
           }}
         />
       )}

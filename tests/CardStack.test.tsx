@@ -1,5 +1,10 @@
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { Discovery } from '../src/screens/Discovery.js'
 import { api } from '../src/api.js'
 import { t } from '../src/i18n.js'
@@ -39,7 +44,7 @@ describe('Discovery', () => {
     render(<Discovery onOpenChat={vi.fn()} />)
 
     await waitFor(() => {
-      expect(screen.getByText(/You've seen everyone/)).toBeInTheDocument()
+      expect(screen.getByText(t.discovery.empty)).toBeInTheDocument()
     })
   })
 

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
@@ -14,18 +14,33 @@ export function PhotoRequired() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editingFile, setEditingFile] = useState<File | null>(null)
+  // The cropped photo whose upload failed, kept so it can be sent again as-is.
+  const [failedFile, setFailedFile] = useState<File | null>(null)
+  // Paused by the face check (the photos are not the selfie's face): say so.
+  // Unknown / failed → the general wording.
+  const [notYou, setNotYou] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    api.faceVerification.status()
+      .then((s) => { if (alive) setNotYou(s.photoMismatch === true) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
 
   function onPick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
     setError(null)
+    setFailedFile(null)
     setEditingFile(file)
   }
 
   async function onConfirm(file: File) {
     setEditingFile(null)
     setError(null)
+    setFailedFile(null)
     setBusy(true)
     try {
       await api.photos.upload(file)
@@ -33,6 +48,8 @@ export function PhotoRequired() {
     } catch (err) {
       const code = photoRejectCode(err)
       setError(code ? photoRejectMessage(code) : t.photoRequired.error)
+      // A refused file needs another photo; anything else can be retried as-is.
+      if (!code) setFailedFile(file)
       setBusy(false)
     }
   }
@@ -42,18 +59,28 @@ export function PhotoRequired() {
       <div className="w-[72px] h-[72px] rounded-m3-lg bg-primary-container flex items-center justify-center">
         <Icon name="camera" size={32} className="text-primary" />
       </div>
-      <h1 className="text-[24px] font-medium">{t.photoRequired.title}</h1>
-      <p className="text-[14px] text-txt2 leading-relaxed">{t.photoRequired.body}</p>
-      {error && <p className="text-[13px] text-error">{error}</p>}
+      <h1 className="text-[24px] font-medium">{notYou ? t.photoRequired.notYouTitle : t.photoRequired.title}</h1>
+      <p className="text-[14px] text-txt2 leading-relaxed">{notYou ? t.photoRequired.notYouBody : t.photoRequired.body}</p>
+      {error && <p className="text-[13px] text-error" role="alert">{error}</p>}
+      {failedFile && !busy && (
+        <button
+          type="button"
+          onClick={() => { void onConfirm(failedFile) }}
+          className="mt-2 inline-flex items-center gap-2 rounded-full bg-primary text-white h-11 px-6 text-[14px] font-medium shadow-m3-1"
+        >
+          <Icon name="refresh" size={18} />
+          {t.photoGrid.retry}
+        </button>
+      )}
       <label
         className={[
-          'mt-2 inline-flex items-center gap-2 rounded-full bg-primary text-white',
-          'h-11 px-6 text-[14px] font-medium shadow-m3-1',
+          'inline-flex items-center gap-2 rounded-full h-11 px-6 text-[14px] font-medium',
+          failedFile && !busy ? 'text-primary' : 'mt-2 bg-primary text-white shadow-m3-1',
           busy ? 'opacity-60 pointer-events-none' : 'cursor-pointer',
         ].join(' ')}
       >
         <Icon name="camera" size={18} />
-        {busy ? t.photoRequired.uploading : t.photoRequired.upload}
+        {busy ? t.photoRequired.uploading : failedFile ? t.photoEditor.pickAnother : t.photoRequired.upload}
         <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={onPick} />
       </label>
       {editingFile && (

@@ -2,13 +2,15 @@ import type { DiscoveryProfile } from '../types.js'
 import { t } from '../i18n.js'
 import { Icon } from './ui/index.js'
 import { PremiumBadge } from './premium/PremiumBadge.js'
+import { VerifiedTag } from './verified/VerifiedTag.js'
 import { verdictLabel } from './ask/askUtils.js'
 
 interface Props {
   profile: DiscoveryProfile
   photoIdx: number
   onReport: () => void
-  onGiftClick: () => void
+  /** Gift entry — omitted outside Telegram (gifts are paid with Telegram Stars). */
+  onGiftClick?: () => void
   /** Tapping the "ask a friend" badge (shown when profile.ask is set). */
   onAskBadgeClick?: () => void
   /** Ask-a-friend entry pill on the card (only when the feature is on for her). */
@@ -48,6 +50,9 @@ export function ProfileCard({ profile, photoIdx, onReport, onGiftClick, onAskBad
       )}
 
       <div className="absolute top-8 start-3.5 flex flex-col items-start gap-1.5">
+        {/* Face check passed → tap explains the badge */}
+        {profile.verified && <VerifiedTag name={profile.name} variant="overlay" />}
+
         {/* Distance pill — only for candidates in the viewer's city */}
         {profile.nearby && (
           <div
@@ -80,7 +85,7 @@ export function ProfileCard({ profile, photoIdx, onReport, onGiftClick, onAskBad
       {/* Top-end overlay actions: gift · report, or report · ask a friend (outermost) */}
       <div className="absolute top-8 end-3.5 z-10 flex items-center gap-2">
         {/* Gift entry — not on the "ask a friend" layout (report + ask only, per design). */}
-        {!onAskClick && (
+        {!onAskClick && onGiftClick && (
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onGiftClick() }}
@@ -136,7 +141,7 @@ export function ProfileCard({ profile, photoIdx, onReport, onGiftClick, onAskBad
       )}
 
       {/* First-time hint under the gift button (men) — stays until he taps the gift */}
-      {!onAskClick && giftTooltip && (
+      {!onAskClick && onGiftClick && giftTooltip && (
         <button
           type="button"
           role="tooltip"

@@ -17,6 +17,7 @@ import { AskSheet } from '../components/ask/AskSheet.js'
 import { AskResults } from './AskResults.js'
 import { showToast, trackAsk, useAskConfigStore, useAskDecisionStore, useMyAsksStore } from '../components/ask/askUtils.js'
 import type { DiscoveryProfile, SwipeResult, Match, DirectChatStatus, DirectChatResult } from '../types.js'
+import { isInsideTelegram } from '../session.js'
 
 const PREFETCH_THRESHOLD = 2
 const TOAST_MS = 4000
@@ -444,7 +445,8 @@ export function Discovery({ onOpenChat }: Props) {
         canGoBack={history.length > 0}
         backLocked={!premiumActive}
         giftHint={isMan}
-        onGiftClick={(profile) => setGiftTarget({ id: profile.id, name: profile.name })}
+        // Gifts are paid with Telegram Stars — no gift entry on web / the Android app.
+        onGiftClick={isInsideTelegram() ? (profile) => setGiftTarget({ id: profile.id, name: profile.name }) : undefined}
         onChatClick={handleChatClick}
         onAskClick={askEnabled ? (profile) => {
           trackAsk({ name: 'ask_entry_tap', props: { source: 'discovery' } })

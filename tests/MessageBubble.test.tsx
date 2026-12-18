@@ -1,5 +1,10 @@
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { MessageBubble } from '../src/components/chat/MessageBubble.js'
 import type { LocalMessage } from '../src/types.js'
 
@@ -35,7 +40,7 @@ describe('MessageBubble', () => {
 
   it('shows a sending indicator instead of a timestamp while pending', () => {
     render(<MessageBubble message={{ ...BASE, status: 'sending' }} mine first last showTicks={false} />)
-    expect(screen.getByRole('img', { name: 'Sending' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Sending')).toBeInTheDocument()
     expect(screen.queryByText(/\d{1,2}:\d{2}/)).not.toBeInTheDocument()
   })
 
@@ -44,7 +49,7 @@ describe('MessageBubble', () => {
     render(
       <MessageBubble message={{ ...BASE, status: 'failed' }} mine first last showTicks={false} onRetry={onRetry} />
     )
-    fireEvent.click(screen.getByText('Failed — tap to retry'))
+    fireEvent.click(screen.getByText('Not sent — tap to try again'))
     expect(onRetry).toHaveBeenCalledWith('m1')
   })
 

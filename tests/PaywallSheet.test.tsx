@@ -1,4 +1,9 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -39,7 +44,9 @@ describe('PaywallSheet', () => {
     expect(screen.getByText('1 Month')).toBeInTheDocument()
     expect(screen.getByText('3 Months')).toBeInTheDocument()
     expect(screen.getByText('-50%')).toBeInTheDocument()
-    expect(screen.getByText('⭐300')).toBeInTheDocument() // struck-through original
+    // Prices are a star icon + the number; the original price is struck through.
+    expect(screen.getByText('300')).toHaveClass('line-through')
+    expect(screen.getByText('150')).not.toHaveClass('line-through')
   })
 
   it('checkout: opens the invoice and closes after the payment is confirmed', async () => {
@@ -145,7 +152,7 @@ describe('PaywallSheet discount countdown', () => {
     ...overrides,
   })
 
-  it('renders "Ends in …" for a discounted plan with an end time, and ticks every second', async () => {
+  it('renders "Offer ends in …" for a discounted plan with an end time, and ticks every second', async () => {
     vi.useFakeTimers()
     const plans = [discountedPlan()]
     usePremiumStore.setState({ status: { enabled: true, premiumUntil: null, plans } })
@@ -153,10 +160,10 @@ describe('PaywallSheet discount countdown', () => {
 
     render(<PaywallSheet open onClose={() => {}} />)
 
-    expect(screen.getByText('Ends in 00:01:05')).toBeInTheDocument()
+    expect(screen.getByText('Offer ends in 00:01:05')).toBeInTheDocument()
 
     await vi.advanceTimersByTimeAsync(1000)
-    expect(screen.getByText('Ends in 00:01:04')).toBeInTheDocument()
+    expect(screen.getByText('Offer ends in 00:01:04')).toBeInTheDocument()
   })
 
   it('shows no timer for a plan without discountEndsAt', () => {
@@ -167,7 +174,7 @@ describe('PaywallSheet discount countdown', () => {
 
     render(<PaywallSheet open onClose={() => {}} />)
 
-    expect(screen.queryByText(/Ends in/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/ends in/i)).not.toBeInTheDocument()
   })
 
   it('calls store refresh exactly once when a shown countdown crosses zero', async () => {
