@@ -575,7 +575,7 @@ export function Onboarding({ onComplete, faceCheck = false }: Props) {
           photo is being chosen or uploaded). Other steps fall back to it only
           when Telegram provides no MainButton. */}
       {!onFaceStep && (onPhotoStep ? photoUploaded && !photoBusy : !mainButtonSupported()) && (
-        <div className="relative z-10 px-6 pb-10 pt-4">
+        <div className="relative z-10 px-6 pt-4" style={{ paddingBottom: 'calc(2.5rem + var(--native-safe-bottom))' }}>
           <Button block size="lg" onClick={() => { void next() }} disabled={saving || checkingName || (!onPhotoStep && !valid && cur !== 'interests')}>
             {saving || checkingName ? '…' : onPhotoStep ? t.onboarding.enter : t.onboarding.continue}
           </Button>

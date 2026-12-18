@@ -48,6 +48,8 @@ export const fa = {
     body: 'اجازه بده لوما وقتی کسی لایکت کرد یا برایت نوشت، در تلگرام پیام بدهد.',
     enable: 'فعال‌سازی اعلان‌ها',
     later: 'حالا نه',
+    // Android app: the phone's own notifications, not Telegram's.
+    bodyApp: 'اجازه بده لوما وقتی کسی لایکت کرد یا برایت نوشت، به تو خبر بدهد.',
   },
   matches: {
     title: 'مچ‌ها',
@@ -248,6 +250,7 @@ export const fa = {
     close: 'بستن',
     unavailable: 'هدیه‌ها فعلاً در دسترس نیستند',
     webUnavailable: 'ارسال هدیه فعلاً روی نسخه وب در دسترس نیست.',
+    appUnavailable: 'ارسال هدیه فعلاً در برنامه در دسترس نیست.',
     notePlaceholder: 'یادداشت (اختیاری)',
     selectPrompt: 'یک هدیه انتخاب کن',
     send: (emoji: string, stars: number) => `ارسال ${emoji} با ★${stars}`,
@@ -278,6 +281,19 @@ export const fa = {
     close: 'بستن',
     noPlans: 'پرمیوم فعلاً در دسترس نیست',
     webUnavailable: 'خرید پرمیوم فعلاً روی نسخه وب در دسترس نیست.',
+    // Android app: Premium bought through the build's store (Cafe Bazaar / Myket).
+    store: {
+      names: { bazaar: 'کافه‌بازار', myket: 'مایکت' },
+      buy: 'ادامه',
+      payHint: (store: string) => `پرداخت امن از طریق ${store}`,
+      unavailableBuild: 'خرید در این نسخه از برنامه در دسترس نیست.',
+      installStore: (store: string) => `برای خرید پرمیوم، ${store} را نصب یا به‌روزرسانی کن.`,
+      received: 'پرداختت دریافت شد. پرمیوم به‌زودی فعال می‌شود.',
+      tokenUsed: 'این خرید قبلاً پرمیوم را روی یک حساب دیگر لوما فعال کرده است.',
+      tempUnavailable: 'خرید موقتاً در دسترس نیست. کمی بعد دوباره امتحان کن.',
+      contactSupport: 'این خرید تأیید نشد. لطفاً با پشتیبانی تماس بگیر.',
+      failed: 'خرید انجام نشد. لطفاً دوباره تلاش کن.',
+    },
     active: 'فعال',
     badge: 'پرمیوم',
     daysLeft: (n: number) => `${n} روز مانده`,
@@ -618,6 +634,7 @@ export const fa = {
   reconnect: {
     title: 'اتصال دوباره برقرار نشد',
     body: 'مشکلی در بارگذاری حساب شما پیش آمد. اگر ادامه داشت، لوما را از تلگرام ببندید و دوباره باز کنید.',
+    bodyApp: 'مشکلی در بارگذاری حساب شما پیش آمد. اینترنت را بررسی کنید و دوباره تلاش کنید.',
     retry: 'تلاش دوباره',
   },
   // Relative time + date words. Numbers are interpolated directly with Latin

@@ -44,6 +44,10 @@ export function pickDefaultLocale(tgLang: string | null | undefined, country: st
   return mapCountryToLocale(country) ?? 'en'
 }
 
+/** Running inside the Android app's shell (see native.ts; checked here
+ * directly because the locale is resolved before anything else loads). */
+const isNativeApp = (): boolean => typeof window !== 'undefined' && 'LumiNative' in window
+
 export const LOCALE_KEY = 'luma.locale'
 export const LOCALE_PENDING_KEY = 'luma.locale.pending'
 
@@ -82,6 +86,8 @@ export function markLocaleChosen(): void {
 }
 
 export function isLocaleChosenHere(): boolean {
+  // The Android app has no first-open language picker (it starts in Persian).
+  if (isNativeApp()) return true
   try {
     return localStorage.getItem(LOCALE_CHOSEN_KEY) === currentTgId()
   } catch {
@@ -136,5 +142,7 @@ export function detectInitialLocale(): Locale {
     typeof window !== 'undefined'
       ? window.Telegram?.WebApp?.initDataUnsafe?.user?.language_code
       : undefined
-  return readStoredLocale() ?? mapTelegramLang(tgLang)
+  // The Android app is Persian from the first screen and never asks; the
+  // language can still be changed in Settings.
+  return readStoredLocale() ?? (isNativeApp() ? 'fa' : mapTelegramLang(tgLang))
 }

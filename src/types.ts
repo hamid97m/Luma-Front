@@ -126,6 +126,12 @@ export interface PremiumPlan {
   priceToman?: number
   /** Pre-discount Toman price; null unless this plan is currently discounted. */
   originalPriceToman?: number | null
+  /** Android app: the plan's product in each store; null when not sold there. */
+  bazaarSku?: string | null
+  myketSku?: string | null
+  /** Android app: the server's copy of the store price, used when the store can't be asked. */
+  bazaarPriceToman?: number | null
+  myketPriceToman?: number | null
 }
 
 export interface PremiumStatus {

@@ -162,6 +162,9 @@ export const api = {
       request<WebSignInResult>('/auth/telegram-web', { method: 'POST', body: JSON.stringify(payload) }),
     google: (credential: string) =>
       request<WebSignInResult>('/auth/google', { method: 'POST', body: JSON.stringify({ credential }) }),
+    // Android app: the ID token the Telegram app hands back.
+    telegramOidc: (idToken: string) =>
+      request<WebSignInResult>('/auth/telegram-oidc', { method: 'POST', body: JSON.stringify({ idToken }) }),
     // Non-production backends only.
     dev: () => request<WebSignInResult>('/auth/dev', { method: 'POST' }),
   },
@@ -351,6 +354,17 @@ export const api = {
       request<{ ok: true }>(`/premium/transactions/${id}/refund-card`, {
         method: 'POST', body: JSON.stringify({ cardNumber, cardHolder }),
       }),
+    // Android app: a Cafe Bazaar / Myket purchase to verify and turn into Premium.
+    storePurchase: (store: 'bazaar' | 'myket', sku: string, purchaseToken: string) =>
+      request<{ already?: boolean }>('/premium/store-purchase', {
+        method: 'POST', body: JSON.stringify({ store, sku, purchaseToken }),
+      }),
+  },
+  // Android app: this device's push token (the device is the X-Device-Id header).
+  devices: {
+    setPushToken: (token: string) =>
+      request<void>('/devices/push-token', { method: 'PUT', body: JSON.stringify({ token }) }),
+    clearPushToken: () => request<void>('/devices/push-token', { method: 'DELETE' }),
   },
   referrals: {
     me: () => request<ReferralStatus>('/referrals/me'),

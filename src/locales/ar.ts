@@ -67,6 +67,8 @@ export const ar = {
     body: 'اسمح للوما بإرسال رسالة لك على تيليجرام عندما يُعجب بك أحد أو يراسلك.',
     enable: 'تفعيل الإشعارات',
     later: 'ليس الآن',
+    // Android app: the phone's own notifications, not Telegram's.
+    bodyApp: 'اسمح للوما بإشعارك عندما يُعجب بك أحد أو يراسلك.',
   },
   matches: {
     title: 'التوافقات',
@@ -267,6 +269,7 @@ export const ar = {
     close: 'إغلاق',
     unavailable: 'الهدايا غير متاحة حاليًا',
     webUnavailable: 'إرسال الهدايا غير متاح على موقع الويب حاليًا.',
+    appUnavailable: 'إرسال الهدايا غير متاح في التطبيق حاليًا.',
     notePlaceholder: 'ملاحظة (اختياري)',
     selectPrompt: 'اختر هدية',
     send: (emoji: string, stars: number) => `إرسال ${emoji} مقابل ★${stars}`,
@@ -297,6 +300,19 @@ export const ar = {
     close: 'إغلاق',
     noPlans: 'بريميوم غير متاح حاليًا',
     webUnavailable: 'شراء بريميوم غير متاح على موقع الويب حاليًا.',
+    // Android app: Premium bought through the build's store (Cafe Bazaar / Myket).
+    store: {
+      names: { bazaar: 'كافيه بازار', myket: 'مايكت' },
+      buy: 'متابعة',
+      payHint: (store: string) => `دفع آمن عبر ${store}`,
+      unavailableBuild: 'الشراء غير متاح في هذا الإصدار من التطبيق.',
+      installStore: (store: string) => `ثبّت ${store} أو حدّثه لشراء بريميوم.`,
+      received: 'تم استلام الدفع. سيُفعَّل بريميوم قريبًا.',
+      tokenUsed: 'سبق أن فعّلت هذه العملية بريميوم على حساب لوما آخر.',
+      tempUnavailable: 'الشراء غير متاح مؤقتًا. حاول لاحقًا.',
+      contactSupport: 'تعذّر تأكيد هذه العملية. يرجى التواصل مع الدعم.',
+      failed: 'لم تكتمل عملية الشراء. يرجى المحاولة مجددًا.',
+    },
     active: 'مفعّل',
     badge: 'بريميوم',
     daysLeft: (n: number) => {
@@ -642,6 +658,7 @@ export const ar = {
   reconnect: {
     title: 'تعذّرت إعادة الاتصال',
     body: 'حدث خطأ أثناء تحميل حسابك. إذا استمرت المشكلة، أغلق لوما من تيليجرام وافتحه مجددًا.',
+    bodyApp: 'حدث خطأ أثناء تحميل حسابك. تحقق من اتصالك بالإنترنت وحاول مجددًا.',
     retry: 'إعادة المحاولة',
   },
   // Relative time + date words. Numbers are interpolated directly with Latin

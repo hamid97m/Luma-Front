@@ -1,4 +1,5 @@
 import { newUuid } from './utils/uuid.js'
+import { nativeInfo } from './native.js'
 
 // Website sign-in session. Outside Telegram there is no initData to resend, so
 // the backend hands out a session token that we keep here and send as Bearer.
@@ -49,8 +50,24 @@ export function onSessionEnded(fn: SessionEndListener): () => void {
  *  on the Blocked screen again. */
 export function endSession(end: SessionEnd): void {
   if (end.kind === 'signedOut') {
-    clearSessionToken()
-    window.location.reload()
+    const finish = () => {
+      clearSessionToken()
+      window.location.reload()
+    }
+    // Android app: stop pushes to this phone first, while the session can
+    // still say whose device it is. Never holds up the sign-out for long.
+    if (nativeInfo() && getSessionToken()) {
+      let done = false
+      const once = () => { if (!done) { done = true; finish() } }
+      setTimeout(once, 2500)
+      fetch(`${import.meta.env.VITE_API_URL as string}/devices/push-token`, {
+        method: 'DELETE',
+        headers: clientHeaders(),
+        keepalive: true,
+      }).catch(() => {}).then(once)
+      return
+    }
+    finish()
     return
   }
   for (const fn of sessionEndListeners) fn(end)
@@ -87,8 +104,27 @@ export function getDeviceId(): string {
   return memoryDeviceId
 }
 
+/** Header values must be printable ASCII, or fetch() throws on the whole request. */
+function asciiHeader(value: string): string {
+  return value.replace(/[^\x20-\x7e]/g, '').trim().slice(0, 64)
+}
+
 /** authHeader() plus the client/device identification headers sent to the API. */
 export function clientHeaders(): Record<string, string> {
+  // The Android app (this site inside its WebView) identifies itself as the
+  // app, with the store its build came from.
+  const native = nativeInfo()
+  if (native) {
+    return {
+      ...authHeader(),
+      'X-Client-Platform': 'android',
+      'X-Client-Version': asciiHeader(native.version) || __APP_VERSION__,
+      'X-Device-Id': getDeviceId(),
+      ...(native.store ? { 'X-Client-Store': native.store } : {}),
+      ...(asciiHeader(native.deviceModel) ? { 'X-Device-Model': asciiHeader(native.deviceModel) } : {}),
+      ...(asciiHeader(native.os) ? { 'X-Device-Os': asciiHeader(native.os) } : {}),
+    }
+  }
   const inTelegram = isInsideTelegram()
   const model = inTelegram ? window.Telegram?.WebApp?.platform : undefined
   return {

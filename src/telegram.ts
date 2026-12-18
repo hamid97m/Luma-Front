@@ -5,6 +5,7 @@
 // dev, unit tests) or on an older client that lacks a given feature, so the
 // rest of the app can call these unconditionally.
 import { useEffect, useRef } from 'react'
+import { isNative, nativeCall, openExternalNative } from './native.js'
 
 type ImpactStyle = 'light' | 'medium' | 'heavy' | 'rigid' | 'soft'
 type NotificationType = 'error' | 'success' | 'warning'
@@ -21,14 +22,24 @@ function supports(version: string): boolean {
 // ---------------------------------------------------------------------------
 // Haptics — tasteful physical feedback at meaningful moments.
 // ---------------------------------------------------------------------------
+/** Android app: the phone's own vibration. Fire and forget; true when it was sent there. */
+function nativeHaptic(kind: 'impact' | 'notification' | 'selection', style?: string): boolean {
+  if (!isNative()) return false
+  nativeCall('haptic', style ? { kind, style } : { kind }).catch(() => {})
+  return true
+}
+
 export const haptic = {
   impact(style: ImpactStyle = 'medium') {
+    if (nativeHaptic('impact', style)) return
     webApp()?.HapticFeedback?.impactOccurred?.(style)
   },
   notification(type: NotificationType) {
+    if (nativeHaptic('notification', type)) return
     webApp()?.HapticFeedback?.notificationOccurred?.(type)
   },
   selection() {
+    if (nativeHaptic('selection')) return
     webApp()?.HapticFeedback?.selectionChanged?.()
   },
 }
@@ -48,8 +59,32 @@ export function telegramHasPhoto(): boolean {
   return !!webApp()?.initDataUnsafe?.user?.photo_url
 }
 
+/** `https://t.me/share/url?url=…&text=…` → what it shares; null for any other link. */
+function parseTelegramShare(link: string): { url: string; text?: string } | null {
+  try {
+    const u = new URL(link)
+    if (u.hostname !== 't.me' || u.pathname !== '/share/url') return null
+    const url = u.searchParams.get('url')
+    if (!url) return null
+    const text = u.searchParams.get('text')
+    return text ? { url, text } : { url }
+  } catch {
+    return null
+  }
+}
+
 /** Open a t.me link inside Telegram; falls back to a new tab outside it. */
 export function openTelegramLink(url: string): void {
+  // Android app: a "share this link" goes to the phone's share sheet, so it can
+  // be sent through any app; other t.me links open Telegram.
+  if (isNative()) {
+    const shared = parseTelegramShare(url)
+    if (shared) {
+      nativeCall('share', shared).catch(() => {})
+      return
+    }
+  }
+  if (openExternalNative(url)) return
   const wa = webApp()
   if (wa?.openTelegramLink) wa.openTelegramLink(url)
   else window.open(url, '_blank')
@@ -57,6 +92,7 @@ export function openTelegramLink(url: string): void {
 
 /** Open an external URL in the browser; falls back to a new tab outside Telegram. */
 export function openLink(url: string): void {
+  if (openExternalNative(url)) return
   const wa = webApp()
   if (wa?.openLink) wa.openLink(url)
   else window.open(url, '_blank')
@@ -73,6 +109,8 @@ export function closeMiniApp(): void {
 // into CSS custom properties that layout code can pad with.
 // ---------------------------------------------------------------------------
 function writeSafeAreaVars() {
+  // Android app: the shell writes these itself, from the phone's own insets.
+  if (isNative()) return
   const wa = webApp()
   if (!wa) return
   const sa = wa.safeAreaInset ?? { top: 0, bottom: 0, left: 0, right: 0 }
@@ -389,6 +427,15 @@ export function shouldPromptWriteAccessOnLaunch(): boolean {
   if (!shouldPromptWriteAccess()) return false
   const dismissedAt = Number(localStorage.getItem(DISMISS_KEY) ?? 0)
   return !dismissedAt || Date.now() - dismissedAt > PROMPT_COOLDOWN_MS
+}
+
+/** "Not now" was tapped within the cooldown (also used by the Android app's own prompt). */
+export function notifyPromptDismissedRecently(): boolean {
+  let dismissedAt = 0
+  try {
+    dismissedAt = Number(localStorage.getItem(DISMISS_KEY) ?? 0)
+  } catch { /* storage unavailable: ask again */ }
+  return !!dismissedAt && Date.now() - dismissedAt <= PROMPT_COOLDOWN_MS
 }
 
 export function markWriteAccessDismissed(): void {

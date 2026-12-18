@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { api, onAccountPaused, type AuthUser } from './api.js'
 import { clearSessionToken, getSessionToken, isInsideTelegram, onSessionEnded, setSessionToken } from './session.js'
-import { initTelegram, shouldPromptWriteAccessOnLaunch, useBackButton } from './telegram.js'
+import { initTelegram, notifyPromptDismissedRecently, shouldPromptWriteAccessOnLaunch, useBackButton } from './telegram.js'
+import { isNative, nativeCall } from './native.js'
+import { clearChatNotification, useNativeApp } from './nativeApp.js'
 import { useAuthStore, usePremiumStore, useReferralStore, useRequestsStore } from './store.js'
 import { startRealtime, stopRealtime, subscribe } from './realtime.js'
 import { seedPresence } from './presence.js'
@@ -107,6 +109,23 @@ let splashPlayed = false
 // the locale remount of the keyed <App> would re-enter them.
 let askLaunchConsumed = false
 let askDeepLinkConsumed = false
+
+/** Resume a stored session. In the Android app the first request of a launch
+ * can fail just after the network changes (VPN on/off, Wi-Fi ↔ mobile data),
+ * so a request that got no answer is tried a few more times before the
+ * Reconnect screen; an answer from the server (any status) is final. */
+async function loadSignedInUser() {
+  const tries = 'LumiNative' in window ? 4 : 1
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await api.auth.me()
+    } catch (err) {
+      const answered = (err as { status?: number } | null)?.status != null
+      if (answered || attempt >= tries) throw err
+      await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** (attempt - 1)))
+    }
+  }
+}
 
 /** Tests only: forget that the ask launch / deep link were consumed. */
 export function resetAskLaunchState(): void {
@@ -381,8 +400,33 @@ export function App() {
   // Cooldown-gated so "Not now" isn't re-asked on every launch.
   useEffect(() => {
     // Bot DM permission is a Telegram popup — never asked on the website.
-    if (screen === 'main') setShowNotifyPrompt(isInsideTelegram() && shouldPromptWriteAccessOnLaunch())
+    if (screen !== 'main') return
+    if (!isNative()) {
+      setShowNotifyPrompt(isInsideTelegram() && shouldPromptWriteAccessOnLaunch())
+      return
+    }
+    // Android app: the phone's notification permission, asked a moment after
+    // landing, and not again for a while after "Not now".
+    if (notifyPromptDismissedRecently()) return
+    let cancelled = false
+    const timer = setTimeout(() => {
+      nativeCall<{ granted: boolean }>('notificationsGranted')
+        .then((r) => { if (!cancelled && r && !r.granted) setShowNotifyPrompt(true) })
+        .catch(() => {})
+    }, 1500)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [screen])
+
+  // Android app: push token registration and store-purchase recovery.
+  useNativeApp(screen === 'main')
+  // Android app: opening a chat clears its notification.
+  const openChatId = activeChatMatch?.id ?? null
+  useEffect(() => {
+    if (openChatId) clearChatNotification(openChatId)
+  }, [openChatId])
 
   // Advance only when both the splash timer has fired and auth has resolved.
   // Server-locale reconciliation runs here, after the intro, because adopting
@@ -468,7 +512,7 @@ export function App() {
         setAuthResult('login')
         return
       }
-      api.auth.me()
+      loadSignedInUser()
         .then(({ user }) => applySignedInUser(user))
         .catch((err: unknown) => {
           if (handleBanned(err)) return

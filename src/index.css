@@ -57,6 +57,17 @@
   --tg-safe-bottom: 0px;
   --tg-safe-left:   0px;
   --tg-safe-right:  0px;
+
+  /* The same insets, but only inside the Android app (html.lumi-native, set by
+     the shell). For edges that were never padded for Telegram: 0 everywhere
+     else, so Telegram and the website are unchanged. */
+  --native-safe-top:    0px;
+  --native-safe-bottom: 0px;
+}
+
+html.lumi-native {
+  --native-safe-top:    var(--tg-safe-top);
+  --native-safe-bottom: var(--tg-safe-bottom);
 }
 
 :root[data-theme='dark'] {
@@ -257,4 +268,46 @@
 .progress-indeterminate {
   width: 40%;
   animation: luma-indeterminate 1.1s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------------------
+   Android app (the shell adds `lumi-native` to <html>): behave like an app, not
+   a web page. Nothing here applies in Telegram or on the website.
+   --------------------------------------------------------------------------- */
+html.lumi-native,
+html.lumi-native body {
+  /* No pull-to-refresh, no glow or bounce past the edge of the page. */
+  overscroll-behavior: none;
+}
+html.lumi-native * {
+  /* No grey flash on tap, no long-press text selection or link/image menu. */
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.lumi-native input,
+html.lumi-native textarea,
+html.lumi-native [contenteditable]:not([contenteditable='false']),
+html.lumi-native .selectable,
+html.lumi-native .selectable * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+html.lumi-native img,
+html.lumi-native a {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
+html.lumi-native button,
+html.lumi-native a,
+html.lumi-native label,
+html.lumi-native [role='button'] {
+  /* Taps answer at once: no double-tap-to-zoom wait. */
+  touch-action: manipulation;
+}
+/* A tap must not leave a browser focus ring behind; keyboard focus
+   (:focus-visible) keeps the app's own ring. */
+html.lumi-native :focus:not(:focus-visible) {
+  outline: none;
 }

@@ -49,6 +49,8 @@ export const en = {
     body: 'Let Luma message you on Telegram when someone likes you or writes to you.',
     enable: 'Turn on notifications',
     later: 'Not now',
+    // Android app: the phone's own notifications, not Telegram's.
+    bodyApp: 'Let Luma notify you when someone likes you or writes to you.',
   },
   matches: {
     title: 'Matches',
@@ -251,6 +253,7 @@ export const en = {
     close: 'Close',
     unavailable: "Gifts aren't available right now",
     webUnavailable: "Sending gifts isn't available on the website yet.",
+    appUnavailable: "Sending gifts isn't available in the app yet.",
     notePlaceholder: 'Note (optional)',
     selectPrompt: 'Pick a gift',
     send: (emoji: string, stars: number) => `Send ${emoji} for ★${stars}`,
@@ -281,6 +284,19 @@ export const en = {
     close: 'Close',
     noPlans: "Premium isn't available right now",
     webUnavailable: "Premium isn't available on the website yet.",
+    // Android app: Premium bought through the build's store (Cafe Bazaar / Myket).
+    store: {
+      names: { bazaar: 'Cafe Bazaar', myket: 'Myket' },
+      buy: 'Continue',
+      payHint: (store: string) => `Secure payment through ${store}`,
+      unavailableBuild: "Purchases aren't available in this version of the app.",
+      installStore: (store: string) => `Install or update ${store} to buy Premium.`,
+      received: 'Payment received. Premium will turn on shortly.',
+      tokenUsed: 'This purchase already unlocked Premium on another Luma account.',
+      tempUnavailable: 'Purchases are temporarily unavailable. Please try again later.',
+      contactSupport: "We couldn't confirm this purchase. Please contact support.",
+      failed: "The purchase didn't go through. Please try again.",
+    },
     active: 'Active',
     badge: 'Premium',
     daysLeft: (n: number) => (n === 1 ? '1 day left' : `${n} days left`),
@@ -619,6 +635,7 @@ export const en = {
   reconnect: {
     title: "Couldn't reconnect",
     body: 'Something went wrong while loading your account. If this keeps happening, close Luma in Telegram and open it again.',
+    bodyApp: 'Something went wrong while loading your account. Check your connection and try again.',
     retry: 'Try again',
   },
   // Relative time + date words. Numbers are interpolated directly with Latin

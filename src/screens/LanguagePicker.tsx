@@ -66,7 +66,7 @@ export function LanguagePicker({ onDone }: Props) {
 
       {/* Sticky bottom button — fallback when Telegram provides no MainButton */}
       {!mainButtonSupported() && (
-        <div className="relative z-10 px-6 pb-10 pt-4">
+        <div className="relative z-10 px-6 pt-4" style={{ paddingBottom: 'calc(2.5rem + var(--native-safe-bottom))' }}>
           <Button block size="lg" onClick={done}>
             {copy.continue}
           </Button>

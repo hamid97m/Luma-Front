@@ -130,7 +130,7 @@ function MessageBubbleImpl({ message, mine, first, last, showTicks, onRetry, onL
           <p className="text-[12px] opacity-70 truncate">{reply.text}</p>
         </div>
       )}
-      <p className="whitespace-pre-wrap break-words">{message.body}</p>
+      <p className="whitespace-pre-wrap break-words selectable">{message.body}</p>
       {failed ? (
         <p className="text-[10px] mt-0.5 text-white font-semibold">{t.chat.failed}</p>
       ) : message.status === 'sending' ? (

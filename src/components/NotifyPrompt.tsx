@@ -4,6 +4,8 @@ import { api } from '../api.js'
 import { haptic, markWriteAccessDismissed, markWriteAccessPrompted, requestWriteAccess } from '../telegram.js'
 import { isInsideTelegram } from '../session.js'
 import { Button, Icon, Sheet } from './ui'
+import { isNative, nativeCall } from '../native.js'
+import { refreshPushToken } from '../nativeApp.js'
 
 interface Props {
   onDone: () => void
@@ -19,10 +21,25 @@ export function NotifyPrompt({ onDone }: Props) {
 
   useEffect(() => { if (insideTelegram) markWriteAccessPrompted() }, [insideTelegram])
 
-  if (!insideTelegram) return null
+  // Android app: the same explainer, in front of the phone's own permission dialog.
+  const native = isNative()
+  if (!insideTelegram && !native) return null
 
   const enable = async () => {
     setBusy(true)
+    if (native) {
+      const granted = await nativeCall<{ granted: boolean }>('requestNotifications')
+        .then((r) => !!r?.granted)
+        .catch(() => false)
+      if (granted) {
+        haptic.notification('success')
+        refreshPushToken()
+      } else {
+        markWriteAccessDismissed()
+      }
+      onDone()
+      return
+    }
     const granted = await requestWriteAccess()
     if (granted) {
       haptic.notification('success')
@@ -45,7 +62,7 @@ export function NotifyPrompt({ onDone }: Props) {
         <Icon name="bell" size={26} className="text-primary" />
       </div>
       <h2 className="text-[22px] font-medium text-txt mb-1.5">{t.notify.title}</h2>
-      <p className="text-txt2 mb-5 text-[14px] leading-relaxed">{t.notify.body}</p>
+      <p className="text-txt2 mb-5 text-[14px] leading-relaxed">{native ? t.notify.bodyApp : t.notify.body}</p>
 
       <Button onClick={enable} disabled={busy} block size="lg" className="mb-2">
         {t.notify.enable}

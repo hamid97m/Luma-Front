@@ -263,7 +263,7 @@ export function FaceCheckFlow({ mode, rejectedBefore = false, onOutcome, onCamer
         <h1 className="text-[24px] font-medium">{t.faceVerify.introTitle}</h1>
         {details}
       </div>
-      <div className="flex-none flex flex-col items-center gap-3 px-6 pb-[max(20px,env(safe-area-inset-bottom))] max-w-[420px] mx-auto w-full">
+      <div className="flex-none flex flex-col items-center gap-3 px-6 pb-[max(20px,env(safe-area-inset-bottom),var(--native-safe-bottom))] max-w-[420px] mx-auto w-full">
         {footer}
       </div>
     </div>

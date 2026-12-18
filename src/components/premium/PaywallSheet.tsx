@@ -8,6 +8,8 @@ import { formatCountdown } from '../../utils/premium.js'
 import { Icon, Sheet } from '../ui'
 import { HowToBuyStars } from './HowToBuyStars.js'
 import { TonPaysPaymentStep } from './TonPaysPaymentStep.js'
+import { StorePaywall } from './StorePaywall.js'
+import { isNative } from '../../native.js'
 import type { TonPaysPaymentInfo } from '../../types.js'
 
 interface PaywallSheetProps {
@@ -138,6 +140,9 @@ export function PaywallSheet({ open, onClose, subtitle }: PaywallSheetProps) {
     sessionRef.current += 1
     onClose()
   }
+
+  // Android app: the build's store (Cafe Bazaar / Myket) sells Premium.
+  if (isNative()) return <StorePaywall onClose={handleClose} subtitle={subtitle} />
 
   const startPolling = (transactionId: string, session: number) => {
     clearPolling()

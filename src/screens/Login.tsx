@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, type AuthUser, type TelegramWidgetPayload, type WebSignInResult } from '../api.js'
 import { t, useLocaleStore } from '../i18n.js'
 import { Button, Card, Icon } from '../components/ui/index.js'
+import { isNative, nativeCall } from '../native.js'
 
 interface Props {
   onSignedIn: (token: string, user: AuthUser) => void
@@ -25,6 +26,30 @@ type LoginWindow = Window & {
 }
 
 const win = () => window as LoginWindow
+
+/** What the Android app's own sign-in hands back; null when the person backed out. */
+type NativeSignIn =
+  | { kind: 'telegram-oidc'; idToken: string }
+  | { kind: 'telegram-web'; payload: TelegramWidgetPayload }
+  | { kind: 'google'; credential: string }
+  | null
+
+/** Thrown for "the person closed the sign-in": not an error to show. */
+const CANCELLED = new Error('cancelled')
+
+async function nativeSignIn(provider: 'telegram' | 'google'): Promise<WebSignInResult> {
+  let result: NativeSignIn
+  try {
+    result = await nativeCall<NativeSignIn>('signIn', { provider })
+  } catch {
+    // Shown as "<provider> sign-in didn't work".
+    throw new Error(JSON.stringify({ error: provider === 'google' ? 'invalid_google_login' : 'invalid_telegram_login' }))
+  }
+  if (!result) throw CANCELLED
+  if (result.kind === 'telegram-oidc') return api.auth.telegramOidc(result.idToken)
+  if (result.kind === 'telegram-web') return api.auth.telegramWeb(result.payload)
+  return api.auth.google(result.credential)
+}
 
 function errorCode(err: unknown): string | null {
   if (!(err instanceof Error)) return null
@@ -54,8 +79,11 @@ export function Login({ onSignedIn, onBanned }: Props) {
   const locale = useLocaleStore((s) => s.locale)
   const botUsername = import.meta.env.VITE_TELEGRAM_BOT_USERNAME
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
-  const [telegramFailed, setTelegramFailed] = useState(!botUsername)
-  const [googleFailed, setGoogleFailed] = useState(!googleClientId)
+  // Android app: its own buttons and the phone's sign-in, no widget scripts
+  // (Google refuses to sign in inside a WebView).
+  const native = isNative()
+  const [telegramFailed, setTelegramFailed] = useState(!native && !botUsername)
+  const [googleFailed, setGoogleFailed] = useState(!native && !googleClientId)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const telegramRef = useRef<HTMLDivElement>(null)
@@ -77,6 +105,7 @@ export function Login({ onSignedIn, onBanned }: Props) {
       .then(
         ({ token, user }) => handlers.current.onSignedIn(token, user),
         (err: unknown) => {
+          if (err === CANCELLED) return
           if (errorCode(err) === 'account_banned' || errorCode(err) === 'suspended') handlers.current.onBanned(err)
           else setError(errorMessage(err))
         },
@@ -94,7 +123,7 @@ export function Login({ onSignedIn, onBanned }: Props) {
   // so it has to be injected inside the container.
   useEffect(() => {
     const el = telegramRef.current
-    if (!el || !botUsername) return
+    if (native || !el || !botUsername) return
     win()[TELEGRAM_CALLBACK] = (user) => signInRef.current(() => api.auth.telegramWeb(user))
     const script = document.createElement('script')
     script.async = true
@@ -113,11 +142,11 @@ export function Login({ onSignedIn, onBanned }: Props) {
       el.innerHTML = ''
       delete win()[TELEGRAM_CALLBACK]
     }
-  }, [botUsername, locale])
+  }, [native, botUsername, locale])
 
   // Google Identity Services: load once per page, then render its button.
   useEffect(() => {
-    if (!googleClientId) return
+    if (native || !googleClientId) return
     let cancelled = false
     const render = () => {
       const id = win().google?.accounts?.id
@@ -159,12 +188,12 @@ export function Login({ onSignedIn, onBanned }: Props) {
       script.removeEventListener('load', render)
       script.removeEventListener('error', onError)
     }
-  }, [googleClientId, locale])
+  }, [native, googleClientId, locale])
 
   const nothingToShow = telegramFailed && googleFailed
 
   return (
-    <div className="flex flex-col h-full bg-bg text-txt overflow-y-auto" data-testid="login-screen">
+    <div className="flex flex-col h-full bg-bg text-txt overflow-y-auto" style={{ paddingBottom: 'var(--native-safe-bottom)' }} data-testid="login-screen">
       {/* Brand header — same gradient as the splash (white-on-brand exception). */}
       <div
         className="flex flex-col items-center gap-3 px-8 pb-10 rounded-b-m3-xl text-center"
@@ -189,7 +218,17 @@ export function Login({ onSignedIn, onBanned }: Props) {
           <p className="mt-1 text-[14px] text-txt2">{t.login.subtitle}</p>
         </div>
 
-        {!telegramFailed && (
+        {native && (
+          <>
+            <Button block size="lg" icon="send" disabled={busy} onClick={() => signIn(() => nativeSignIn('telegram'))}>
+              {t.login.telegram}
+            </Button>
+            <Button block size="lg" variant="outlined" disabled={busy} onClick={() => signIn(() => nativeSignIn('google'))}>
+              {t.login.google}
+            </Button>
+          </>
+        )}
+        {!native && !telegramFailed && (
           <div
             ref={telegramRef}
             role="group"
@@ -197,7 +236,7 @@ export function Login({ onSignedIn, onBanned }: Props) {
             className="flex justify-center min-h-[44px] w-full"
           />
         )}
-        {!googleFailed && (
+        {!native && !googleFailed && (
           <div
             ref={googleRef}
             role="group"

@@ -3,6 +3,7 @@ import { api } from '../../api.js'
 import { t } from '../../i18n.js'
 import { openInvoice, haptic } from '../../telegram.js'
 import { isInsideTelegram } from '../../session.js'
+import { isNative } from '../../native.js'
 import type { GiftCatalogItem } from '../../types.js'
 import { Button, Icon, Sheet, Textarea } from '../ui'
 
@@ -191,7 +192,7 @@ export function GiftPickerSheet({ open, onClose, target, recipientName, onSent, 
 
       {/* Website: Stars invoices only open inside Telegram — no gifting here. */}
       {!isInsideTelegram() ? (
-        <p className="text-txt2 text-[14px] text-center py-10">{t.gifts.webUnavailable}</p>
+        <p className="text-txt2 text-[14px] text-center py-10">{isNative() ? t.gifts.appUnavailable : t.gifts.webUnavailable}</p>
       ) : phase === 'sending' ? (
         <div className="flex flex-col items-center justify-center py-10">
           <div
