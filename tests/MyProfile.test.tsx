@@ -2,6 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { MyProfile } from '../src/screens/MyProfile.js'
 import { api } from '../src/api.js'
+import { t } from '../src/i18n.js'
 
 vi.mock('../src/api.js', () => ({
   api: {
@@ -30,29 +31,30 @@ describe('MyProfile settings', () => {
     vi.mocked(api.profile.get).mockResolvedValue(PROFILE as any)
     render(<MyProfile onOpenSupport={vi.fn()} />)
 
-    await waitFor(() => screen.getByText('My Profile'))
-    fireEvent.click(screen.getByLabelText('Settings'))
+    await waitFor(() => screen.getByText(t.profile.title))
+    fireEvent.click(screen.getByLabelText(t.aria.settings))
 
-    expect(screen.getByText('Pause my account')).toBeInTheDocument()
+    expect(screen.getByText(t.settings.pause)).toBeInTheDocument()
   })
 
   it('closes the settings sheet when dismissed (Escape)', async () => {
     vi.mocked(api.profile.get).mockResolvedValue(PROFILE as any)
     render(<MyProfile onOpenSupport={vi.fn()} />)
 
-    await waitFor(() => screen.getByText('My Profile'))
-    fireEvent.click(screen.getByLabelText('Settings'))
+    await waitFor(() => screen.getByText(t.profile.title))
+    fireEvent.click(screen.getByLabelText(t.aria.settings))
     fireEvent.keyDown(document.body, { key: 'Escape' })
 
-    expect(screen.queryByText('Pause my account')).not.toBeInTheDocument()
+    expect(screen.queryByText(t.settings.pause)).not.toBeInTheDocument()
   })
 
-  it('shows a loading state on the photo while its delete is in flight', async () => {
-    const withPhoto = { ...PROFILE, photos: [{ id: 'ph1', url: 'http://x/ph1.jpg', position: 0 }] }
-    // Mount with a photo; after delete completes, refetch returns no photos.
+  it('deletes a photo from its action sheet, showing a loading state on the photo while in flight', async () => {
+    const ph1 = { id: 'ph1', url: 'http://x/ph1.jpg', position: 0 }
+    const ph2 = { id: 'ph2', url: 'http://x/ph2.jpg', position: 1 }
+    // Mount with two photos; after the delete completes, the refetch returns one.
     vi.mocked(api.profile.get)
-      .mockResolvedValueOnce(withPhoto as any)
-      .mockResolvedValue(PROFILE as any)
+      .mockResolvedValueOnce({ ...PROFILE, photos: [ph1, ph2] } as any)
+      .mockResolvedValue({ ...PROFILE, photos: [ph1] } as any)
 
     // Hold the delete open so we can observe the in-flight loading state.
     let resolveDelete: () => void
@@ -60,19 +62,45 @@ describe('MyProfile settings', () => {
       new Promise<any>((res) => { resolveDelete = () => res({ ok: true }) })
     )
 
-    render(<MyProfile onOpenSupport={vi.fn()} />)
-    await waitFor(() => screen.getByText('My Profile'))
+    const { container } = render(<MyProfile onOpenSupport={vi.fn()} />)
+    await waitFor(() => screen.getByText(t.profile.title))
 
-    const del = await screen.findByLabelText('Delete photo')
+    const photo = (id: string) => container.querySelector(`img[src="http://x/${id}.jpg"]`)
+    await waitFor(() => expect(photo('ph2')).toBeInTheDocument())
+    const slot = photo('ph2')!.parentElement!
+    expect(slot.querySelector('.animate-spin')).not.toBeInTheDocument()
+
+    // Tapping a photo opens its action sheet; delete lives there.
+    fireEvent.click(photo('ph2')!)
+    const del = screen.getByRole('button', { name: t.myProfile.deletePhotoAction })
     expect(del).not.toBeDisabled()
-
     fireEvent.click(del)
 
-    // While deleting: button is disabled (spinner shown instead of ✕).
-    await waitFor(() => expect(screen.getByLabelText('Delete photo')).toBeDisabled())
+    // The sheet closes and the photo shows a spinner while deleting.
+    expect(screen.queryByRole('button', { name: t.myProfile.deletePhotoAction })).not.toBeInTheDocument()
+    expect(api.photos.delete).toHaveBeenCalledWith('ph2')
+    await waitFor(() => expect(slot.querySelector('.animate-spin')).toBeInTheDocument())
+    // Other photos can't be acted on meanwhile.
+    fireEvent.click(photo('ph1')!)
+    expect(screen.queryByRole('button', { name: t.myProfile.deletePhotoAction })).not.toBeInTheDocument()
 
     // Finish the delete → loading clears and the photo is gone.
     resolveDelete!()
-    await waitFor(() => expect(screen.queryByLabelText('Delete photo')).not.toBeInTheDocument())
+    await waitFor(() => expect(photo('ph2')).not.toBeInTheDocument())
+    expect(photo('ph1')).toBeInTheDocument()
+    expect(container.querySelector('.animate-spin')).not.toBeInTheDocument()
+  })
+
+  it('disables delete in the action sheet for the last remaining photo', async () => {
+    const ph1 = { id: 'ph1', url: 'http://x/ph1.jpg', position: 0 }
+    vi.mocked(api.profile.get).mockResolvedValue({ ...PROFILE, photos: [ph1] } as any)
+
+    const { container } = render(<MyProfile onOpenSupport={vi.fn()} />)
+    await waitFor(() => expect(container.querySelector('img[src="http://x/ph1.jpg"]')).toBeInTheDocument())
+
+    fireEvent.click(container.querySelector('img[src="http://x/ph1.jpg"]')!)
+
+    expect(screen.getByRole('button', { name: t.myProfile.deletePhotoAction })).toBeDisabled()
+    expect(screen.getByText(t.myProfile.lastPhotoHint)).toBeInTheDocument()
   })
 })

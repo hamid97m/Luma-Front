@@ -1,5 +1,10 @@
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach, beforeAll } from 'vitest'
 import { SwipeLimited } from '../src/components/SwipeLimited.js'
 
 describe('SwipeLimited', () => {
@@ -10,7 +15,7 @@ describe('SwipeLimited', () => {
     const resetAt = new Date(Date.now() + 2 * 3600_000).toISOString() // 2h left
     render(<SwipeLimited resetAt={resetAt} onExpired={vi.fn()} onGetPremium={vi.fn()} />)
 
-    expect(screen.getByText("You're out of likes")).toBeInTheDocument()
+    expect(screen.getByText("You're out of swipes")).toBeInTheDocument()
     expect(screen.getByText('02:00:00')).toBeInTheDocument()
     expect(screen.getByText('until refill')).toBeInTheDocument()
     expect(screen.getByText('Swipe without limits')).toBeInTheDocument()

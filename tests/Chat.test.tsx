@@ -1,5 +1,11 @@
+import { t, useLocaleStore } from '../src/i18n.js'
+
+// The shared setup pins Persian; run this file in English and assert copy
+// through `t` so wording changes don't break it.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { Chat } from '../src/screens/Chat.js'
 import { api } from '../src/api.js'
 import { usePremiumStore } from '../src/store.js'
@@ -60,13 +66,13 @@ describe('Chat', () => {
     })
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
-    await waitFor(() => screen.getByPlaceholderText('Type a message…'))
+    await waitFor(() => screen.getByPlaceholderText(t.chat.placeholder))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'yo' } })
-    fireEvent.click(screen.getByLabelText('Send'))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'yo' } })
+    fireEvent.click(screen.getByLabelText(t.chat.send))
 
     await waitFor(() => expect(screen.getByText('yo')).toBeInTheDocument())
-    expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('')
+    expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('')
   })
 
   it('appends the message optimistically before the server responds', async () => {
@@ -75,19 +81,19 @@ describe('Chat', () => {
     vi.mocked(api.messages.send).mockReturnValue(new Promise((r) => { resolveSend = r }))
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
-    await waitFor(() => screen.getByPlaceholderText('Type a message…'))
+    await waitFor(() => screen.getByPlaceholderText(t.chat.placeholder))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'yo' } })
-    fireEvent.click(screen.getByLabelText('Send'))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'yo' } })
+    fireEvent.click(screen.getByLabelText(t.chat.send))
 
     // Visible immediately, marked as sending, input already cleared.
     expect(screen.getByText('yo')).toBeInTheDocument()
-    expect(screen.getByRole('img', { name: 'Sending' })).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('')
+    expect(screen.getByLabelText(t.chat.sendingLabel)).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('')
 
     resolveSend({ message: { id: 'm3', senderId: 'me-1', body: 'yo', createdAt: '2026-01-01T10:02:00Z', readAt: null, type: 'text' } })
-    await waitFor(() => expect(screen.queryByRole('img', { name: 'Sending' })).not.toBeInTheDocument())
-    expect(screen.getByRole('img', { name: 'Sent' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByLabelText(t.chat.sendingLabel)).not.toBeInTheDocument())
+    expect(screen.getByRole('img', { name: t.aria.sent })).toBeInTheDocument()
   })
 
   it('marks a failed send and retries it on tap', async () => {
@@ -95,20 +101,20 @@ describe('Chat', () => {
     vi.mocked(api.messages.send).mockRejectedValueOnce(new Error('network'))
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
-    await waitFor(() => screen.getByPlaceholderText('Type a message…'))
+    await waitFor(() => screen.getByPlaceholderText(t.chat.placeholder))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'yo' } })
-    fireEvent.click(screen.getByLabelText('Send'))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'yo' } })
+    fireEvent.click(screen.getByLabelText(t.chat.send))
 
-    await waitFor(() => screen.getByText('Failed — tap to retry'))
+    await waitFor(() => screen.getByText(t.chat.failed))
     expect(screen.getByText('yo')).toBeInTheDocument()
 
     vi.mocked(api.messages.send).mockResolvedValueOnce({
       message: { id: 'm3', senderId: 'me-1', body: 'yo', createdAt: '2026-01-01T10:02:00Z', readAt: null, type: 'text' },
     })
-    fireEvent.click(screen.getByText('Failed — tap to retry'))
+    fireEvent.click(screen.getByText(t.chat.failed))
 
-    await waitFor(() => expect(screen.queryByText('Failed — tap to retry')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText(t.chat.failed)).not.toBeInTheDocument())
     expect(screen.getByText('yo')).toBeInTheDocument()
   })
 
@@ -119,7 +125,7 @@ describe('Chat', () => {
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
 
-    await waitFor(() => screen.getByText('This match is no longer available.'))
+    await waitFor(() => screen.getByText(t.chat.unavailable))
   })
 
   it('shows a retry button on a network load failure and recovers on retry', async () => {
@@ -127,12 +133,12 @@ describe('Chat', () => {
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
 
-    await waitFor(() => screen.getByText("Couldn't load this chat."))
+    await waitFor(() => screen.getByText(t.chat.loadError))
 
     vi.mocked(api.messages.list).mockResolvedValueOnce({
       messages: [{ id: 'm1', senderId: 'other-1', body: 'hi again', createdAt: '2026-01-01T10:00:00Z', readAt: null, type: 'text' as const }],
     })
-    fireEvent.click(screen.getByText('Try again'))
+    fireEvent.click(screen.getByText(t.chat.retry))
 
     await waitFor(() => screen.getByText('hi again'))
   })
@@ -147,8 +153,8 @@ describe('Chat', () => {
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
 
     await waitFor(() => screen.getByText('hey'))
-    expect(screen.getByRole('img', { name: 'Sent' })).toBeInTheDocument()
-    expect(screen.queryByRole('img', { name: 'Seen' })).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: t.aria.sent })).toBeInTheDocument()
+    expect(screen.queryByRole('img', { name: t.aria.seen })).not.toBeInTheDocument()
   })
 
   it('shows a double tick under the last message you sent once it is read', async () => {
@@ -161,7 +167,7 @@ describe('Chat', () => {
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
 
     await waitFor(() => screen.getByText('hey'))
-    expect(screen.getByRole('img', { name: 'Seen' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: t.aria.seen })).toBeInTheDocument()
   })
 
   it('does not show a tick on the other participant\'s messages or on earlier messages you sent', async () => {
@@ -177,8 +183,8 @@ describe('Chat', () => {
 
     await waitFor(() => screen.getByText('second'))
     // Only the last message I sent ("second") gets a tick — one "Sent" icon total.
-    expect(screen.getAllByRole('img', { name: 'Sent' })).toHaveLength(1)
-    expect(screen.queryByRole('img', { name: 'Seen' })).not.toBeInTheDocument()
+    expect(screen.getAllByRole('img', { name: t.aria.sent })).toHaveLength(1)
+    expect(screen.queryByRole('img', { name: t.aria.seen })).not.toBeInTheDocument()
   })
 
   it('renders a date chip above the messages', async () => {
@@ -199,7 +205,7 @@ describe('Chat', () => {
     vi.mocked(api.messages.list).mockResolvedValueOnce({ messages: [] })
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
-    await waitFor(() => screen.getByPlaceholderText('Type a message…'))
+    await waitFor(() => screen.getByPlaceholderText(t.chat.placeholder))
 
     vi.mocked(api.messages.list).mockResolvedValueOnce({
       messages: [{ id: 'm9', senderId: 'other-1', body: 'im back', createdAt: '2026-01-01T11:00:00Z', readAt: null, type: 'text' }],
@@ -216,10 +222,10 @@ describe('Chat', () => {
     vi.mocked(api.messages.send).mockReturnValue(new Promise((r) => { resolveSend = r }))
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
-    await waitFor(() => screen.getByPlaceholderText('Type a message…'))
+    await waitFor(() => screen.getByPlaceholderText(t.chat.placeholder))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'yo' } })
-    fireEvent.click(screen.getByLabelText('Send'))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'yo' } })
+    fireEvent.click(screen.getByLabelText(t.chat.send))
 
     // Optimistic bubble appears while the send is still in flight.
     expect(screen.getByText('yo')).toBeInTheDocument()
@@ -237,17 +243,17 @@ describe('Chat', () => {
     resolveSend({ message: { id: 'm77', senderId: 'me-1', body: 'yo', createdAt: '2026-01-01T10:02:00Z', readAt: null, type: 'text' as const } })
 
     await waitFor(() => expect(screen.getAllByText('yo')).toHaveLength(1))
-    expect(screen.queryByRole('img', { name: 'Sending' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(t.chat.sendingLabel)).not.toBeInTheDocument()
   })
 
   it('shows the empty state for a fresh match and prefills the input from a chip', async () => {
     vi.mocked(api.messages.list).mockResolvedValue({ messages: [] })
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
-    await waitFor(() => screen.getByText('You matched with Sara'))
+    await waitFor(() => screen.getByText(t.chat.matched('Sara')))
 
-    fireEvent.click(screen.getByText("Hey! How's your week going? 😊"))
-    expect(screen.getByPlaceholderText('Type a message…')).toHaveValue("Hey! How's your week going? 😊")
+    fireEvent.click(screen.getByText(t.chat.openers[0]))
+    expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue(t.chat.openers[0])
   })
 
   it('opens a profile peek from the header and closes it again', async () => {
@@ -258,11 +264,13 @@ describe('Chat', () => {
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
     await waitFor(() => screen.getByText('hi'))
 
-    fireEvent.click(screen.getByRole('button', { name: 'View profile' }))
+    fireEvent.click(screen.getByRole('button', { name: t.chat.viewProfile }))
     expect(screen.getByText('Coffee person')).toBeInTheDocument()
     expect(screen.getByText('My perfect Sunday')).toBeInTheDocument()
 
-    fireEvent.click(screen.getByLabelText('Close'))
+    // The peek sheet has no close button any more: it is dismissed by the
+    // scrim / back press / Escape.
+    fireEvent.keyDown(window, { key: 'Escape' })
     expect(screen.queryByText('Coffee person')).not.toBeInTheDocument()
   })
 
@@ -274,7 +282,7 @@ describe('Chat', () => {
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
     await waitFor(() => screen.getByText('hi'))
 
-    expect(screen.queryByLabelText('Scroll to latest')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(t.chat.scrollToLatest)).not.toBeInTheDocument()
 
     const list = screen.getByRole('log')
     Object.defineProperty(list, 'scrollHeight', { value: 1000, configurable: true })
@@ -282,11 +290,11 @@ describe('Chat', () => {
     Object.defineProperty(list, 'scrollTop', { value: 0, writable: true, configurable: true })
     fireEvent.scroll(list)
 
-    expect(screen.getByLabelText('Scroll to latest')).toBeInTheDocument()
+    expect(screen.getByLabelText(t.chat.scrollToLatest)).toBeInTheDocument()
 
     list.scrollTop = 600 // back at the bottom: 1000 - 600 - 400 = 0
     fireEvent.scroll(list)
-    expect(screen.queryByLabelText('Scroll to latest')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText(t.chat.scrollToLatest)).not.toBeInTheDocument()
   })
 
   const MINE = { id: 'm1', senderId: 'me-1', body: 'hey', createdAt: '2026-01-01T10:00:00Z', readAt: null, type: 'text' as const }
@@ -300,20 +308,20 @@ describe('Chat', () => {
 
     // The other person's message: sheet opens, Reply is offered, Edit/Delete are not.
     fireEvent.contextMenu(screen.getByText('hi there'))
-    expect(screen.getByRole('menu', { name: 'Message actions' })).toBeInTheDocument()
-    expect(screen.getByText('Reply')).toBeInTheDocument()
-    expect(screen.queryByText('Edit')).not.toBeInTheDocument()
-    expect(screen.queryByText('Delete')).not.toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: t.chat.messageActions })).toBeInTheDocument()
+    expect(screen.getByText(t.chat.replyAction)).toBeInTheDocument()
+    expect(screen.queryByText(t.chat.editAction)).not.toBeInTheDocument()
+    expect(screen.queryByText(t.chat.deleteAction)).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Cancel' }))
-    expect(screen.queryByRole('menu', { name: 'Message actions' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitem', { name: t.chat.cancelAction }))
+    expect(screen.queryByRole('menu', { name: t.chat.messageActions })).not.toBeInTheDocument()
 
     // My own message: sheet opens with the full set including Edit/Delete.
     fireEvent.contextMenu(screen.getByText('hey'))
-    expect(screen.getByRole('menu', { name: 'Message actions' })).toBeInTheDocument()
-    expect(screen.getByText('Reply')).toBeInTheDocument()
-    expect(screen.getByText('Edit')).toBeInTheDocument()
-    expect(screen.getByText('Delete')).toBeInTheDocument()
+    expect(screen.getByRole('menu', { name: t.chat.messageActions })).toBeInTheDocument()
+    expect(screen.getByText(t.chat.replyAction)).toBeInTheDocument()
+    expect(screen.getByText(t.chat.editAction)).toBeInTheDocument()
+    expect(screen.getByText(t.chat.deleteAction)).toBeInTheDocument()
   })
 
   it('sends a reply with the parent id and shows a quoted preview once sent', async () => {
@@ -334,10 +342,10 @@ describe('Chat', () => {
     await waitFor(() => screen.getByText('hey'))
 
     fireEvent.contextMenu(screen.getByText('hi there'))
-    fireEvent.click(screen.getByText('Reply'))
+    fireEvent.click(screen.getByText(t.chat.replyAction))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'my reply' } })
-    fireEvent.click(screen.getByLabelText('Send'))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'my reply' } })
+    fireEvent.click(screen.getByLabelText(t.chat.send))
 
     await waitFor(() => expect(api.messages.send).toHaveBeenCalledWith('match-1', 'my reply', 'm2'))
 
@@ -356,19 +364,19 @@ describe('Chat', () => {
     await waitFor(() => screen.getByText('hey'))
 
     fireEvent.contextMenu(screen.getByText('hey'))
-    fireEvent.click(screen.getByText('Edit'))
+    fireEvent.click(screen.getByText(t.chat.editAction))
 
     // Edit mode: strip visible, input prefilled with the original body.
-    expect(screen.getByText('Editing message')).toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('hey')
+    expect(screen.getByText(t.chat.editingMessage)).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('hey')
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'hey fixed' } })
-    fireEvent.click(screen.getByLabelText('Save'))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'hey fixed' } })
+    fireEvent.click(screen.getByLabelText(t.chat.save))
 
     // Optimistic body swap, then the edited label once the server confirms.
     expect(screen.getByText('hey fixed')).toBeInTheDocument()
-    expect(screen.queryByText('Editing message')).not.toBeInTheDocument()
-    await waitFor(() => expect(screen.getByText('edited')).toBeInTheDocument())
+    expect(screen.queryByText(t.chat.editingMessage)).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText(t.chat.edited)).toBeInTheDocument())
     expect(api.messages.edit).toHaveBeenCalledWith('match-1', 'm1', 'hey fixed')
   })
 
@@ -383,10 +391,10 @@ describe('Chat', () => {
     await waitFor(() => screen.getByText('my reply'))
 
     fireEvent.contextMenu(screen.getByText('my reply'))
-    fireEvent.click(screen.getByText('Edit'))
+    fireEvent.click(screen.getByText(t.chat.editAction))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'my reply edited' } })
-    fireEvent.click(screen.getByLabelText('Save'))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'my reply edited' } })
+    fireEvent.click(screen.getByLabelText(t.chat.save))
 
     // The quoted preview (parent body 'hey') must survive the edit: it
     // renders once in the parent bubble and once in the reply's quote.
@@ -401,9 +409,9 @@ describe('Chat', () => {
     await waitFor(() => screen.getByText('hey'))
 
     fireEvent.contextMenu(screen.getByText('hey'))
-    fireEvent.click(screen.getByText('Edit'))
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'hey broken' } })
-    fireEvent.click(screen.getByLabelText('Save'))
+    fireEvent.click(screen.getByText(t.chat.editAction))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'hey broken' } })
+    fireEvent.click(screen.getByLabelText(t.chat.save))
 
     await waitFor(() => expect(screen.getByText('hey')).toBeInTheDocument())
     expect(screen.queryByText('hey broken')).not.toBeInTheDocument()
@@ -415,14 +423,14 @@ describe('Chat', () => {
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
     await waitFor(() => screen.getByText('hey'))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'half-typed draft' } })
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'half-typed draft' } })
     fireEvent.contextMenu(screen.getByText('hey'))
-    fireEvent.click(screen.getByText('Edit'))
-    expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('hey')
+    fireEvent.click(screen.getByText(t.chat.editAction))
+    expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('hey')
 
-    fireEvent.click(screen.getByLabelText('Cancel'))
-    expect(screen.queryByText('Editing message')).not.toBeInTheDocument()
-    expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('half-typed draft')
+    fireEvent.click(screen.getByLabelText(t.chat.cancelAction))
+    expect(screen.queryByText(t.chat.editingMessage)).not.toBeInTheDocument()
+    expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('half-typed draft')
   })
 
   it('deletes a message optimistically', async () => {
@@ -433,7 +441,7 @@ describe('Chat', () => {
     await waitFor(() => screen.getByText('hey'))
 
     fireEvent.contextMenu(screen.getByText('hey'))
-    fireEvent.click(screen.getByText('Delete'))
+    fireEvent.click(screen.getByText(t.chat.deleteAction))
 
     expect(screen.queryByText('hey')).not.toBeInTheDocument()
     expect(screen.getByText('hi there')).toBeInTheDocument()
@@ -448,7 +456,7 @@ describe('Chat', () => {
     await waitFor(() => screen.getByText('hey'))
 
     fireEvent.contextMenu(screen.getByText('hey'))
-    fireEvent.click(screen.getByText('Delete'))
+    fireEvent.click(screen.getByText(t.chat.deleteAction))
     expect(screen.queryByText('hey')).not.toBeInTheDocument()
 
     await waitFor(() => expect(screen.getByText('hey')).toBeInTheDocument())
@@ -462,7 +470,7 @@ describe('Chat', () => {
     await waitFor(() => screen.getByText('hey'))
 
     fireEvent.contextMenu(screen.getByText('hey'))
-    fireEvent.click(screen.getByText('Delete'))
+    fireEvent.click(screen.getByText(t.chat.deleteAction))
 
     await waitFor(() => expect(api.messages.delete).toHaveBeenCalled())
     expect(screen.queryByText('hey')).not.toBeInTheDocument()
@@ -473,18 +481,18 @@ describe('Chat', () => {
     vi.mocked(api.messages.send).mockRejectedValueOnce(new Error('network'))
 
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
-    await waitFor(() => screen.getByPlaceholderText('Type a message…'))
+    await waitFor(() => screen.getByPlaceholderText(t.chat.placeholder))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'yo' } })
-    fireEvent.click(screen.getByLabelText('Send'))
-    await waitFor(() => screen.getByText('Failed — tap to retry'))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'yo' } })
+    fireEvent.click(screen.getByLabelText(t.chat.send))
+    await waitFor(() => screen.getByText(t.chat.failed))
 
     fireEvent.contextMenu(screen.getByText('yo'))
-    expect(screen.getByText('Retry')).toBeInTheDocument() // failed variant, no Edit
-    expect(screen.queryByText('Edit')).not.toBeInTheDocument()
+    expect(screen.getByText(t.chat.retryMessage)).toBeInTheDocument() // failed variant, no Edit
+    expect(screen.queryByText(t.chat.editAction)).not.toBeInTheDocument()
 
-    fireEvent.click(screen.getByText('Delete'))
-    await waitFor(() => screen.getByText('You matched with Sara')) // back to empty state
+    fireEvent.click(screen.getByText(t.chat.deleteAction))
+    await waitFor(() => screen.getByText(t.chat.matched('Sara'))) // back to empty state
     expect(api.messages.delete).not.toHaveBeenCalled()
   })
 
@@ -494,17 +502,17 @@ describe('Chat', () => {
     render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
     await waitFor(() => screen.getByText('hey'))
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'wip draft' } })
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'wip draft' } })
     fireEvent.contextMenu(screen.getByText('hey'))
-    fireEvent.click(screen.getByText('Edit'))
-    expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('hey')
+    fireEvent.click(screen.getByText(t.chat.editAction))
+    expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('hey')
 
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: '' } })
-    fireEvent.keyDown(screen.getByPlaceholderText('Type a message…'), { key: 'Enter' })
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: '' } })
+    fireEvent.keyDown(screen.getByPlaceholderText(t.chat.placeholder), { key: 'Enter' })
 
-    expect(screen.queryByText('Editing message')).not.toBeInTheDocument()
+    expect(screen.queryByText(t.chat.editingMessage)).not.toBeInTheDocument()
     expect(api.messages.edit).not.toHaveBeenCalled()
-    expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('wip draft')
+    expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('wip draft')
   })
 
   it('does not duplicate a bubble when a visibility refresh lands while an edit is in flight', async () => {
@@ -516,9 +524,9 @@ describe('Chat', () => {
     await waitFor(() => screen.getByText('hey'))
 
     fireEvent.contextMenu(screen.getByText('hey'))
-    fireEvent.click(screen.getByText('Edit'))
-    fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'hey fixed' } })
-    fireEvent.click(screen.getByLabelText('Save'))
+    fireEvent.click(screen.getByText(t.chat.editAction))
+    fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'hey fixed' } })
+    fireEvent.click(screen.getByLabelText(t.chat.save))
 
     expect(screen.getByText('hey fixed')).toBeInTheDocument()
 
@@ -531,7 +539,7 @@ describe('Chat', () => {
     expect(screen.queryByText('hey')).not.toBeInTheDocument()
 
     resolveEdit({ message: { ...MINE, body: 'hey fixed', editedAt: '2026-01-02T09:00:00Z' } })
-    await waitFor(() => expect(screen.getByText('edited')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(t.chat.edited)).toBeInTheDocument())
     expect(screen.getAllByText('hey fixed')).toHaveLength(1)
   })
 
@@ -545,13 +553,13 @@ describe('Chat', () => {
       usePremiumStore.setState({ status: { enabled: true, premiumUntil: null, plans: [] } })
 
       render(<Chat match={{ ...MATCH, premiumRequired: true }} myUserId="me-1" onBack={vi.fn()} />)
-      await waitFor(() => screen.getByPlaceholderText('Type a message…'))
+      await waitFor(() => screen.getByPlaceholderText(t.chat.placeholder))
 
-      fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'hey' } })
-      fireEvent.click(screen.getByLabelText('Send'))
+      fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'hey' } })
+      fireEvent.click(screen.getByLabelText(t.chat.send))
 
-      expect(screen.getByText('Luma Premium')).toBeInTheDocument()
-      expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('hey')
+      expect(screen.getByText(t.premium.title)).toBeInTheDocument()
+      expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('hey')
       expect(api.messages.send).not.toHaveBeenCalled()
     })
 
@@ -565,13 +573,13 @@ describe('Chat', () => {
       // Stale client state: match has no premiumRequired flag, so the client-side
       // check doesn't intercept — only the server 403 does.
       render(<Chat match={MATCH} myUserId="me-1" onBack={vi.fn()} />)
-      await waitFor(() => screen.getByPlaceholderText('Type a message…'))
+      await waitFor(() => screen.getByPlaceholderText(t.chat.placeholder))
 
-      fireEvent.change(screen.getByPlaceholderText('Type a message…'), { target: { value: 'hey' } })
-      fireEvent.click(screen.getByLabelText('Send'))
+      fireEvent.change(screen.getByPlaceholderText(t.chat.placeholder), { target: { value: 'hey' } })
+      fireEvent.click(screen.getByLabelText(t.chat.send))
 
-      await waitFor(() => expect(screen.getByText('Luma Premium')).toBeInTheDocument())
-      expect(screen.getByPlaceholderText('Type a message…')).toHaveValue('hey')
+      await waitFor(() => expect(screen.getByText(t.premium.title)).toBeInTheDocument())
+      expect(screen.getByPlaceholderText(t.chat.placeholder)).toHaveValue('hey')
       expect(screen.queryByText('hey', { selector: '[class*="bubble"], p' })).not.toBeInTheDocument()
     })
   })

@@ -1,4 +1,5 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, afterEach } from 'vitest'
+import { useLocaleStore } from '../src/i18n.js'
 import { premiumSendBlocked, formatCountdown } from '../src/utils/premium.js'
 import type { Match, PremiumStatus } from '../src/types.js'
 
@@ -39,12 +40,20 @@ describe('formatCountdown', () => {
     expect(formatCountdown(24 * 3600 * 1000 - 1000)).toBe('23:59:59')
   })
 
-  it('formats exactly 24h as "1d 00:00:00"', () => {
-    expect(formatCountdown(24 * 3600 * 1000)).toBe('1d 00:00:00')
+  // The day prefix is localized (t.premium.countdownDays); setup.ts pins fa.
+  afterEach(() => useLocaleStore.setState({ locale: 'fa' }))
+
+  it('formats exactly 24h with a localized day prefix', () => {
+    expect(formatCountdown(24 * 3600 * 1000)).toBe('1 روز 00:00:00')
+    useLocaleStore.setState({ locale: 'en' })
+    expect(formatCountdown(24 * 3600 * 1000)).toBe('1 day 00:00:00')
   })
 
-  it('formats multiple days as "Xd HH:MM:SS"', () => {
-    expect(formatCountdown((2 * 86400 + 5 * 3600 + 3 * 60 + 1) * 1000)).toBe('2d 05:03:01')
+  it('formats multiple days as "<days> HH:MM:SS"', () => {
+    const ms = (2 * 86400 + 5 * 3600 + 3 * 60 + 1) * 1000
+    expect(formatCountdown(ms)).toBe('2 روز 05:03:01')
+    useLocaleStore.setState({ locale: 'en' })
+    expect(formatCountdown(ms)).toBe('2 days 05:03:01')
   })
 
   it('clamps negative/zero remaining time to 00:00:00', () => {

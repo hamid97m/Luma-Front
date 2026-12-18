@@ -1,4 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
+import { describe, it, expect, beforeAll } from 'vitest'
 import { buildChatItems, formatDayLabel, replySnippet } from '../src/utils/chatFormat.js'
 import { t } from '../src/i18n.js'
 import type { LocalMessage } from '../src/types.js'

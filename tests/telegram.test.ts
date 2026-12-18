@@ -82,8 +82,9 @@ describe('initTelegram', () => {
     expect(wa.requestFullscreen).not.toHaveBeenCalled()
   })
 
-  it('locks swipes and requests fullscreen on a supporting client', () => {
+  it('locks swipes and requests fullscreen on a supporting phone client', () => {
     const wa = {
+      platform: 'android',
       ready: vi.fn(),
       expand: vi.fn(),
       isVersionAtLeast: (v: string) => parseFloat(v) <= 8.0,
@@ -100,6 +101,27 @@ describe('initTelegram', () => {
     expect(wa.disableVerticalSwipes).toHaveBeenCalled()
     expect(wa.requestFullscreen).toHaveBeenCalled()
     // Combined top inset written to a CSS variable (20 + 44).
+    expect(document.documentElement.style.getPropertyValue('--tg-safe-top')).toBe('64px')
+  })
+
+  it('does not request fullscreen on a desktop client, but still locks swipes and writes the safe area', () => {
+    const wa = {
+      platform: 'tdesktop',
+      ready: vi.fn(),
+      expand: vi.fn(),
+      isVersionAtLeast: (v: string) => parseFloat(v) <= 8.0,
+      disableVerticalSwipes: vi.fn(),
+      requestFullscreen: vi.fn(),
+      onEvent: vi.fn(),
+      safeAreaInset: { top: 20, bottom: 0, left: 0, right: 0 },
+      contentSafeAreaInset: { top: 44, bottom: 0, left: 0, right: 0 },
+    }
+    setWebApp(wa)
+
+    initTelegram()
+
+    expect(wa.disableVerticalSwipes).toHaveBeenCalled()
+    expect(wa.requestFullscreen).not.toHaveBeenCalled()
     expect(document.documentElement.style.getPropertyValue('--tg-safe-top')).toBe('64px')
   })
 })

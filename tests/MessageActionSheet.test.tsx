@@ -1,5 +1,10 @@
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { MessageActionSheet } from '../src/components/chat/MessageActionSheet.js'
 import type { LocalMessage } from '../src/types.js'
 
@@ -21,7 +26,7 @@ describe('MessageActionSheet', () => {
       <MessageActionSheet message={MSG} mine onReply={onReply} onEdit={onEdit} onDelete={onDelete} onRetry={vi.fn()} onClose={vi.fn()} />
     )
 
-    expect(screen.queryByText('Retry')).not.toBeInTheDocument()
+    expect(screen.queryByText('Try again')).not.toBeInTheDocument()
     fireEvent.click(screen.getByText('Reply'))
     expect(onReply).toHaveBeenCalledWith('m1')
     fireEvent.click(screen.getByText('Edit'))
@@ -58,7 +63,7 @@ describe('MessageActionSheet', () => {
     expect(screen.queryByText('Edit')).not.toBeInTheDocument()
     expect(screen.queryByText('Reply')).not.toBeInTheDocument()
     expect(screen.getByText('Delete')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Retry'))
+    fireEvent.click(screen.getByText('Try again'))
     expect(onRetry).toHaveBeenCalledWith('m1')
   })
 
@@ -74,7 +79,9 @@ describe('MessageActionSheet', () => {
     fireEvent.click(screen.getByText('Cancel'))
     expect(onClose).toHaveBeenCalledTimes(1)
 
-    fireEvent.click(screen.getByRole('menu', { name: 'Message actions' }).parentElement!)
+    // The scrim is the sheet panel's sibling inside the fixed overlay.
+    const overlay = screen.getByRole('menu', { name: 'Message options' }).closest('.fixed')!
+    fireEvent.click(overlay.firstElementChild!)
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 })

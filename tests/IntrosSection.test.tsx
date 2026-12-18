@@ -1,5 +1,10 @@
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, waitFor, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest'
 import { IntrosSection } from '../src/components/gifts/IntrosSection.js'
 import { api } from '../src/api.js'
 
@@ -65,7 +70,7 @@ describe('IntrosSection', () => {
 
     fireEvent.click(screen.getByText('Accept'))
 
-    await waitFor(() => screen.getByText('Could not accept the gift. Please try again.'))
+    await waitFor(() => screen.getByText("Couldn't accept the gift. Please try again."))
     expect(screen.getByText('Sara')).toBeInTheDocument()
   })
 

@@ -1,5 +1,10 @@
+import { useLocaleStore } from '../src/i18n.js'
+
+// These tests assert the English copy; the shared setup pins Persian.
+beforeAll(() => useLocaleStore.setState({ locale: 'en' }))
+
 import { render, screen, fireEvent } from '@testing-library/react'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect, vi, beforeAll } from 'vitest'
 import { ChatInputBar } from '../src/components/chat/ChatInputBar.js'
 
 describe('ChatInputBar', () => {
@@ -7,7 +12,7 @@ describe('ChatInputBar', () => {
     const onSend = vi.fn()
     render(<ChatInputBar draft="hello" onDraftChange={vi.fn()} onSend={onSend} />)
 
-    const box = screen.getByPlaceholderText('Type a message…')
+    const box = screen.getByPlaceholderText('Write a message…')
     fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })
     expect(onSend).not.toHaveBeenCalled()
 
@@ -68,7 +73,7 @@ describe('ChatInputBar', () => {
 
   it('focuses the input with the cursor at the end when entering edit mode', () => {
     const { rerender } = render(<ChatInputBar draft="" onDraftChange={vi.fn()} onSend={vi.fn()} />)
-    const box = screen.getByPlaceholderText('Type a message…') as HTMLTextAreaElement
+    const box = screen.getByPlaceholderText('Write a message…') as HTMLTextAreaElement
     expect(document.activeElement).not.toBe(box)
 
     rerender(
@@ -91,7 +96,7 @@ describe('ChatInputBar', () => {
       />
     )
 
-    expect(screen.getByText('Replying')).toBeInTheDocument()
+    expect(screen.getByText('Replying to')).toBeInTheDocument()
     expect(screen.getByText('their message')).toBeInTheDocument()
     fireEvent.click(screen.getByLabelText('Cancel'))
     expect(onCancelReply).toHaveBeenCalled()
@@ -106,12 +111,12 @@ describe('ChatInputBar', () => {
       />
     )
     expect(screen.getByText('Editing message')).toBeInTheDocument()
-    expect(screen.queryByText('Replying')).not.toBeInTheDocument()
+    expect(screen.queryByText('Replying to')).not.toBeInTheDocument()
   })
 
   it('focuses the input when entering reply mode', () => {
     const { rerender } = render(<ChatInputBar draft="" onDraftChange={vi.fn()} onSend={vi.fn()} />)
-    const box = screen.getByPlaceholderText('Type a message…') as HTMLTextAreaElement
+    const box = screen.getByPlaceholderText('Write a message…') as HTMLTextAreaElement
     expect(document.activeElement).not.toBe(box)
 
     rerender(

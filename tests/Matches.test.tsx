@@ -30,12 +30,12 @@ describe('Matches', () => {
   afterEach(() => {
     useAuthStore.setState({ user: null })
   })
-  it('shows "Say hi!" when there is no message yet', async () => {
+  it('shows the say-hi prompt when there is no message yet', async () => {
     vi.mocked(api.matches.list).mockResolvedValue({
       matches: [{ ...BASE_MATCH, lastMessage: null, unreadCount: 0 }],
     })
     render(<Matches onOpenChat={vi.fn()} onStartDiscovering={vi.fn()} refreshKey={0} />)
-    await waitFor(() => screen.getByText('Say hi!'))
+    await waitFor(() => screen.getByText(t.matches.sayHi))
   })
 
   it('shows the last message body when one exists', async () => {
@@ -81,14 +81,14 @@ describe('Matches', () => {
     await waitFor(() => screen.getByText('2'))
   })
 
-  it('calls onOpenChat with the match when the open-chat button is clicked', async () => {
+  it('calls onOpenChat with the match when the match row is clicked', async () => {
     vi.mocked(api.matches.list).mockResolvedValue({
       matches: [{ ...BASE_MATCH, lastMessage: null, unreadCount: 0 }],
     })
     const onOpenChat = vi.fn()
     render(<Matches onOpenChat={onOpenChat} onStartDiscovering={vi.fn()} refreshKey={0} />)
-    await waitFor(() => screen.getByLabelText('Open chat'))
-    fireEvent.click(screen.getByLabelText('Open chat'))
+    await waitFor(() => screen.getByLabelText(t.aria.openChatWith('Sara')))
+    fireEvent.click(screen.getByLabelText(t.aria.openChatWith('Sara')))
     expect(onOpenChat).toHaveBeenCalledWith(expect.objectContaining({ id: 'match-1' }))
   })
 
