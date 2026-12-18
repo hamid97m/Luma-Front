@@ -58,4 +58,27 @@ describe('PhotoRequired photo editor wiring', () => {
     fireEvent.click(await screen.findByTestId('editor-confirm'))
     expect(await screen.findByText(t.photoGrid.previouslyRemoved)).toBeInTheDocument()
   })
+
+  it('a failed upload keeps the cropped photo: retry sends it again without picking or cropping', async () => {
+    vi.mocked(api.photos.upload).mockRejectedValueOnce(new Error('network'))
+    const { container } = render(<PhotoRequired />)
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [EDITED] } })
+    fireEvent.click(await screen.findByTestId('editor-confirm'))
+    expect(await screen.findByText(t.photoRequired.error)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: t.photoGrid.retry }))
+    await waitFor(() => expect(api.photos.upload).toHaveBeenCalledTimes(2))
+    expect(vi.mocked(api.photos.upload).mock.calls[1][0]).toBe(EDITED)
+    expect(screen.queryByTestId('editor-confirm')).not.toBeInTheDocument()
+  })
+
+  it('a refused photo gets no retry button', async () => {
+    vi.mocked(api.photos.upload).mockRejectedValue(
+      Object.assign(new Error('{"error":"photo_previously_removed"}'), { status: 409 }))
+    const { container } = render(<PhotoRequired />)
+    fireEvent.change(container.querySelector('input[type="file"]')!, { target: { files: [EDITED] } })
+    fireEvent.click(await screen.findByTestId('editor-confirm'))
+    expect(await screen.findByText(t.photoGrid.previouslyRemoved)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: t.photoGrid.retry })).not.toBeInTheDocument()
+  })
 })

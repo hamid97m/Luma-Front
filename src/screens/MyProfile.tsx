@@ -90,6 +90,8 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
   const [answerError, setAnswerError] = useState('')
   const [promptPicker, setPromptPicker] = useState(false)
   const [uploading, setUploading] = useState<{ slotId: string; phase: 'processing' | 'uploading' | 'finalizing'; progress: number } | null>(null)
+  // A cropped photo whose upload failed, kept so it can be retried as-is.
+  const [failedUpload, setFailedUpload] = useState<{ file: File; slotId: string; replaceId?: string; preview: string } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [editing, setEditing] = useState<{ file: File; slotId: string; replaceId?: string } | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
@@ -154,44 +156,38 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
     save({ looking_for: l })
   }
 
-  const handlePhotoUpload = async (file: File, slotId: string) => {
+  // Upload (or, with replaceId, replace) the cropped photo. Any failure that
+  // isn't the file itself being refused keeps the cropped file on its slot
+  // with a retry button — no picking and cropping the same photo again.
+  const runPhotoUpload = async (file: File, slotId: string, replaceId?: string) => {
+    setFailedUpload((prev) => {
+      if (prev) URL.revokeObjectURL(prev.preview)
+      return null
+    })
     setUploading({ slotId, phase: 'processing', progress: 0 })
+    const onProgress = (progress: number, phase: 'uploading' | 'finalizing' = 'uploading') => setUploading({
+      slotId,
+      phase: phase === 'finalizing' || progress >= 100 ? 'finalizing' : 'uploading',
+      progress,
+    })
     try {
-      await api.photos.upload(file, (progress, phase = 'uploading') => setUploading({
-        slotId,
-        phase: phase === 'finalizing' || progress >= 100 ? 'finalizing' : 'uploading',
-        progress,
-      }))
+      if (replaceId) await api.photos.replace(replaceId, file, onProgress)
+      else await api.photos.upload(file, onProgress)
       const p = await api.profile.get()
       setProfile(p)
       setUser(p)
     } catch (err) {
       const code = photoRejectCode(err)
-      if (!code) throw err
-      window.Telegram?.WebApp?.showAlert?.(photoRejectMessage(code))
+      if (code) window.Telegram?.WebApp?.showAlert?.(photoRejectMessage(code))
+      else setFailedUpload({ file, slotId, replaceId, preview: URL.createObjectURL(file) })
     } finally {
       setUploading(null)
     }
   }
 
-  const handlePhotoReplace = async (file: File, slotId: string, photoId: string) => {
-    setUploading({ slotId, phase: 'processing', progress: 0 })
-    try {
-      await api.photos.replace(photoId, file, (progress, phase = 'uploading') => setUploading({
-        slotId,
-        phase: phase === 'finalizing' || progress >= 100 ? 'finalizing' : 'uploading',
-        progress,
-      }))
-      const p = await api.profile.get()
-      setProfile(p)
-      setUser(p)
-    } catch (err) {
-      const code = photoRejectCode(err)
-      if (!code) throw err
-      window.Telegram?.WebApp?.showAlert?.(photoRejectMessage(code))
-    } finally {
-      setUploading(null)
-    }
+  const discardFailedUpload = () => {
+    if (failedUpload) URL.revokeObjectURL(failedUpload.preview)
+    setFailedUpload(null)
   }
 
   const handlePhotoDelete = async (photoId: string) => {
@@ -265,7 +261,34 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
             const photo = photos[i]
             return (
               <div key={slotId} className={`slot-${slotId} relative rounded-m3-md overflow-hidden`}>
-                {photo ? (
+                {failedUpload?.slotId === slotId && !uploading ? (
+                  <div className="relative w-full h-full">
+                    <img src={failedUpload.preview} alt="" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 px-1" style={{ background: 'rgba(0,0,0,.55)' }} role="alert">
+                      <span className="text-[11px] text-white font-medium text-center leading-tight">{t.photoGrid.notUploaded}</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          haptic.selection()
+                          void runPhotoUpload(failedUpload.file, failedUpload.slotId, failedUpload.replaceId)
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full bg-primary text-white text-[11px] font-medium h-7 px-2.5"
+                      >
+                        <Icon name="refresh" size={13} />
+                        {t.photoGrid.retry}
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={discardFailedUpload}
+                      aria-label={t.photoGrid.discard}
+                      className="absolute top-1 end-1 w-6 h-6 rounded-full flex items-center justify-center text-white"
+                      style={{ background: 'rgba(0,0,0,.5)' }}
+                    >
+                      <Icon name="x" size={13} />
+                    </button>
+                  </div>
+                ) : photo ? (
                   <>
                     <img
                       src={photo.url}
@@ -605,8 +628,7 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
           onConfirm={async (edited) => {
             const { slotId, replaceId } = editing
             setEditing(null)
-            if (replaceId) await handlePhotoReplace(edited, slotId, replaceId)
-            else await handlePhotoUpload(edited, slotId)
+            await runPhotoUpload(edited, slotId, replaceId)
           }}
         />
       )}
