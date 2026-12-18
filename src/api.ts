@@ -406,8 +406,9 @@ export const api = {
     // 422 { error: 'face_check_failed', code, pose? }, 409 already_in_review /
     // not_required, 429 — parse with faceSubmitError() (components/faceVerify/camera).
     // In signup mode (onboarding step) a success is { status: 'captured' }.
+    // 'rejected': the selfies clearly don't match the profile photos (try again).
     submit: (shots: { front: string; left: string; right: string }) =>
-      request<{ status: 'passed' | 'review' | 'captured' }>('/face-verification', {
+      request<{ status: 'passed' | 'review' | 'captured' | 'rejected' }>('/face-verification', {
         method: 'POST',
         body: JSON.stringify(shots),
       }),

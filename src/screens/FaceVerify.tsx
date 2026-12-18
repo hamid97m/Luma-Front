@@ -28,6 +28,8 @@ export function FaceVerify() {
   const onOutcome = (outcome: FaceCheckOutcome) => {
     if (outcome === 'review' || outcome === 'inReview') setView('review')
     // passed / not required anymore (/ captured, signup only): re-run auth into the app.
+    // rejected (clear mismatch with the profile photos): the same reload lands
+    // back here, now saying the last attempt wasn't accepted.
     else window.location.reload()
   }
 
