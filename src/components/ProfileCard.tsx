@@ -2,6 +2,7 @@ import type { DiscoveryProfile } from '../types.js'
 import { t } from '../i18n.js'
 import { Icon } from './ui/index.js'
 import { PremiumBadge } from './premium/PremiumBadge.js'
+import { VerifiedTag } from './verified/VerifiedTag.js'
 import { verdictLabel } from './ask/askUtils.js'
 
 interface Props {
@@ -49,6 +50,9 @@ export function ProfileCard({ profile, photoIdx, onReport, onGiftClick, onAskBad
       )}
 
       <div className="absolute top-8 start-3.5 flex flex-col items-start gap-1.5">
+        {/* Face check passed → tap explains the badge */}
+        {profile.verified && <VerifiedTag name={profile.name} variant="overlay" />}
+
         {/* Distance pill — only for candidates in the viewer's city */}
         {profile.nearby && (
           <div

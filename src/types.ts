@@ -19,6 +19,9 @@ export interface UserProfile {
   faceVerificationRequired?: boolean
   /** Signup (not setupComplete): the face check is an onboarding step before the photo. */
   faceVerificationSignup?: boolean
+  /** Own verified-badge state: `verified` = has the badge, `review` = selfies wait
+   *  for a manual review, `none` = can verify now. Absent on an older backend. */
+  faceVerification?: 'verified' | 'review' | 'none'
   /** Saved UI language; `null` for a brand-new user who hasn't picked one yet. */
   locale?: Locale | null
 }
@@ -35,6 +38,8 @@ export interface DiscoveryProfile {
   nearby?: boolean
   /** True when this person's premium is currently active. */
   premium?: boolean
+  /** Passed the face check: the profile photos show this person. */
+  verified?: boolean
   /** A direct chat to this person needs an opener (it becomes a message request). */
   messageRequest?: boolean
   /** False when this person can't be direct-chatted; absent = can. */
@@ -57,6 +62,8 @@ export interface Match {
     icebreakerPrompt: string | null
     icebreakerAnswer: string | null
     premium?: boolean
+    /** Passed the face check: the profile photos show this person. */
+    verified?: boolean
     /** Has a live connection right now (GET /matches). */
     online?: boolean
   }
@@ -84,6 +91,8 @@ export interface LikerProfile {
   photos: string[]
   likedAt: string
   premium?: boolean
+  /** Passed the face check: the profile photos show this person. */
+  verified?: boolean
 }
 
 /** A locked liker exposes only a photo (rendered blurred) — no identity. */
@@ -370,6 +379,8 @@ export interface FaceVerificationStatus {
    *  `rejected` = latest attempt was rejected (retry allowed). */
   state: 'none' | 'review' | 'rejected'
   verifiedAt: string | null
+  /** The user currently holds the verified badge. Absent on an older backend. */
+  verified?: boolean
   /** The face check is currently an onboarding step (signup mode). */
   signupStep?: boolean
   /** Paused because the profile photos are clearly not the face from the selfie:

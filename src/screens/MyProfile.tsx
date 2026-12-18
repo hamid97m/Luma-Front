@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
-import { useAuthStore, useReferralStore } from '../store.js'
+import { useAuthStore, useReferralStore, useVerifyStore } from '../store.js'
 import type { UserProfile } from '../types.js'
 import { SettingsSheet } from '../components/SettingsSheet.js'
 import { PhotoEditor } from '../components/PhotoEditor.js'
 import { PhotoUploadProgress } from '../components/PhotoUploadProgress.js'
 import { PremiumCard } from '../components/premium/PremiumCard.js'
+import { VerifiedInfoSheet } from '../components/verified/VerifiedInfoSheet.js'
+import { VERIFIED_GREEN } from '../components/verified/colors.js'
 import { Card, IconButton, Icon, Sheet } from '../components/ui/index.js'
 import type { IconName } from '../components/ui/index.js'
 import { haptic } from '../telegram.js'
@@ -93,6 +95,7 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
   // A cropped photo whose upload failed, kept so it can be retried as-is.
   const [failedUpload, setFailedUpload] = useState<{ file: File; slotId: string; replaceId?: string; preview: string } | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [verifiedInfoOpen, setVerifiedInfoOpen] = useState(false)
   const [editing, setEditing] = useState<{ file: File; slotId: string; replaceId?: string } | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   // The photo whose action sheet (change / set-main / delete) is open.
@@ -239,6 +242,9 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
   }
 
   const photos = profile.photos.sort((a, b) => a.position - b.position)
+  // Verified-badge state. The verify flow (mounted in App) refreshes the store
+  // user, so the store wins over this screen's own copy. Absent = older backend.
+  const faceVerification = storeUser?.faceVerification ?? profile.faceVerification
 
   return (
     <div className="flex flex-col h-full overflow-y-auto pb-6">
@@ -339,6 +345,54 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
           })}
         </div>
 
+        {faceVerification === 'none' && (
+          <button
+            type="button"
+            data-testid="verify-cta"
+            onClick={() => { haptic.selection(); useVerifyStore.getState().start() }}
+            className="w-full text-start bg-primary-container rounded-m3-lg p-3.5 flex items-center gap-3.5 transition-colors"
+          >
+            <span className="w-11 h-11 rounded-[15px] bg-bg flex-none flex items-center justify-center">
+              <Icon name="verified" size={24} style={{ color: VERIFIED_GREEN }} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-semibold text-on-primary-container">{t.verified.ctaTitle}</span>
+              <span className="block text-[12px] text-on-primary-container/70">{t.verified.ctaSub}</span>
+            </span>
+            <Icon name="chevron-right" size={18} className="rtl:-scale-x-100 text-primary flex-none" />
+          </button>
+        )}
+
+        {faceVerification === 'review' && (
+          <div data-testid="verify-review" className="w-full bg-surface rounded-m3-lg p-3.5 flex items-center gap-3.5">
+            <span className="w-11 h-11 rounded-[15px] bg-bg text-txt2 flex-none flex items-center justify-center">
+              <Icon name="clock" size={20} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-medium text-txt">{t.verified.reviewRowTitle}</span>
+              <span className="block text-[12px] text-txt2">{t.verified.reviewRowSub}</span>
+            </span>
+          </div>
+        )}
+
+        {faceVerification === 'verified' && (
+          <button
+            type="button"
+            data-testid="verify-own"
+            onClick={() => { haptic.selection(); setVerifiedInfoOpen(true) }}
+            className="w-full text-start bg-surface rounded-m3-lg p-3.5 flex items-center gap-3.5 transition-colors hover:bg-surface-high"
+          >
+            <span className="w-11 h-11 rounded-[15px] bg-bg flex-none flex items-center justify-center">
+              <Icon name="verified" size={24} style={{ color: VERIFIED_GREEN }} />
+            </span>
+            <span className="flex-1 min-w-0">
+              <span className="block text-[15px] font-medium text-txt">{t.verified.ownTitle}</span>
+              <span className="block text-[12px] text-txt2">{t.verified.ownSub}</span>
+            </span>
+            <Icon name="chevron-right" size={18} className="rtl:-scale-x-100 text-txt2 flex-none" />
+          </button>
+        )}
+
         <PremiumCard />
 
         {referralEnabled && (
@@ -360,7 +414,7 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
 
         {/* Name */}
         <InfoCard>
-          <FieldLabel>{t.profile.nameLabel} <Icon name="verified" size={13} className="text-primary" /></FieldLabel>
+          <FieldLabel>{t.profile.nameLabel}{faceVerification === 'verified' && <Icon name="verified" size={13} style={{ color: VERIFIED_GREEN }} />}</FieldLabel>
           <input
             value={name}
             onChange={(e) => {
@@ -612,6 +666,8 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
           })}
         </div>
       </Sheet>
+
+      <VerifiedInfoSheet own open={verifiedInfoOpen} onClose={() => setVerifiedInfoOpen(false)} />
 
       {settingsOpen && (
         <SettingsSheet
