@@ -104,17 +104,19 @@ export function ChatInputBar({ draft, onDraftChange, onSend, editingBody, onCanc
           textarea itself re-declares the locale's dir so message text is
           RTL for fa/ar and LTR for en. */}
       <div className="flex items-end gap-2" dir="ltr">
-        <button
-          type="button"
-          aria-label={t.gifts.openButton}
-          onClick={() => {
-            haptic.selection()
-            onGiftClick?.()
-          }}
-          className="w-11 h-11 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center flex-none transition-colors hover:brightness-95"
-        >
-          <Icon name="gift" size={18} />
-        </button>
+        {onGiftClick && (
+          <button
+            type="button"
+            aria-label={t.gifts.openButton}
+            onClick={() => {
+              haptic.selection()
+              onGiftClick()
+            }}
+            className="w-11 h-11 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center flex-none transition-colors hover:brightness-95"
+          >
+            <Icon name="gift" size={18} />
+          </button>
+        )}
         <textarea
           ref={boxRef}
           dir={dir}

@@ -52,7 +52,7 @@ export function CardStack({ profiles, onLike, onPass, disabled, onBack, canGoBac
 
   // The gift tooltip (men) stays on every card until he taps the gift button once.
   const [giftTooltipDone, setGiftTooltipDone] = useState(() => giftTooltipSeen())
-  const giftTooltip = !!giftHint && !askEnabled && !giftTooltipDone && !!profile
+  const giftTooltip = !!giftHint && !!onGiftClick && !askEnabled && !giftTooltipDone && !!profile
 
   // Preload photos for the current + upcoming cards so swiping never shows a blank/loading image.
   useEffect(() => {
@@ -231,7 +231,7 @@ export function CardStack({ profiles, onLike, onPass, disabled, onBack, canGoBac
             profile={profile}
             photoIdx={photoIdx}
             onReport={() => !disabled && !flying && setReportUserId(profile.id)}
-            onGiftClick={handleGiftClick}
+            onGiftClick={onGiftClick ? handleGiftClick : undefined}
             onAskBadgeClick={() => !disabled && !flying && onAskBadgeClick?.(profile)}
             onAskClick={askEnabled ? handleAskClick : undefined}
             askTooltip={askTooltip}

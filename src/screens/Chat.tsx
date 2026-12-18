@@ -25,6 +25,7 @@ import { replyLimit } from '../utils/replyLimit.js'
 import { Avatar, Button, Icon, IconButton } from '../components/ui/index.js'
 import { t } from '../i18n.js'
 import type { LocalMessage, Match } from '../types.js'
+import { isInsideTelegram } from '../session.js'
 
 interface Props {
   match: Match
@@ -494,7 +495,8 @@ export function Chat({ match, myUserId, onBack }: Props) {
             onCancelEdit={cancelEdit}
             replyingToBody={replyingTo ? replySnippet(replyingTo) : null}
             onCancelReply={cancelReply}
-            onGiftClick={() => setGiftOpen(true)}
+            // Gifts are paid with Telegram Stars — no gift button on web / the Android app.
+            onGiftClick={isInsideTelegram() ? () => setGiftOpen(true) : undefined}
             // Editing a sent message stays possible while waiting.
             locked={locked && !editingId}
             notice={editingId || limit === 'none' ? null : locked ? t.chat.awaitingReply : t.chat.oneMessageNotice}
