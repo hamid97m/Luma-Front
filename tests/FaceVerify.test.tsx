@@ -52,7 +52,7 @@ async function takeAll() {
   captureAndNext(); captureAndNext(); captureAndNext(t.faceVerify.send)
 }
 
-const activeChip = () => document.querySelector('[aria-current="step"]')?.textContent ?? ''
+const activeChip = () => document.querySelector('[aria-current="step"]')?.getAttribute('aria-label') ?? ''
 
 describe('FaceVerify screen', () => {
   beforeEach(() => {
