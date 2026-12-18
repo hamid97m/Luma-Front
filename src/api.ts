@@ -68,11 +68,27 @@ function reportUploadProgress(
   else onProgress?.(pct, 'uploading')
 }
 
-/** No upload progress for this long → give up (`code: 'timeout'`). On a bad
- *  connection the XHR can otherwise hang forever behind a spinner. */
-export const UPLOAD_STALL_MS = 45_000
+/** No upload progress on one request for this long → that request is given
+ *  up (`code: 'timeout'`). On a bad connection the XHR can otherwise hang
+ *  forever behind a spinner. */
+export const UPLOAD_STALL_MS = 20_000
+/** A photo goes up in pieces: on some mobile networks a whole photo never
+ *  arrives in one request, while small requests do. */
+export const UPLOAD_CHUNK_BYTES = 32 * 1024
+const UPLOAD_MIN_CHUNK_BYTES = 4 * 1024
+/** This many failures in a row, with nothing new stored, ends the upload. */
+export const UPLOAD_CHUNK_TRIES = 5
 
-function putWithProgress(url: string, blob: Blob, onProgress?: (pct: number) => void): Promise<void> {
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
+/** One PUT. Resolves with any HTTP answer; rejects when the request stalls
+ *  (`code: 'timeout'`) or the connection fails. */
+function putOnce(
+  url: string,
+  body: Blob,
+  contentType: string,
+  onLoaded?: (loaded: number) => void,
+): Promise<{ status: number; data: unknown }> {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest()
     let stall: ReturnType<typeof setTimeout> | undefined
@@ -84,23 +100,79 @@ function putWithProgress(url: string, blob: Blob, onProgress?: (pct: number) => 
       }, UPLOAD_STALL_MS)
     }
     xhr.open('PUT', url)
-    xhr.setRequestHeader('Content-Type', 'image/jpeg')
+    xhr.setRequestHeader('Content-Type', contentType)
     xhr.upload.onprogress = (e) => {
       armStall()
-      if (e.lengthComputable) onProgress?.(Math.round((e.loaded / e.total) * 100))
+      if (e.lengthComputable) onLoaded?.(e.loaded)
     }
     xhr.onload = () => {
       clearTimeout(stall)
-      if (xhr.status >= 200 && xhr.status < 300) resolve()
-      else reject(Object.assign(new Error(`storage_put_failed: ${xhr.status}`), { status: xhr.status }))
+      let data: unknown = null
+      try { data = JSON.parse(xhr.responseText) } catch { /* not JSON */ }
+      resolve({ status: xhr.status, data })
     }
     xhr.onerror = () => {
       clearTimeout(stall)
       reject(new Error('storage_put_failed'))
     }
     armStall()
-    xhr.send(blob)
+    xhr.send(body)
   })
+}
+
+const putFailed = (status: number) =>
+  Object.assign(new Error(`storage_put_failed: ${status}`), { status })
+
+/** The whole file in one request (what a server without piece support expects). */
+async function putWhole(url: string, blob: Blob, onProgress?: (pct: number) => void): Promise<void> {
+  const { status } = await putOnce(url, blob, 'image/jpeg', (loaded) =>
+    onProgress?.(Math.round((loaded / blob.size) * 100)))
+  if (status < 200 || status >= 300) throw putFailed(status)
+}
+
+/**
+ * Send the file in pieces (`?offset=&total=`), each answered with how many
+ * bytes the server now holds. A piece that stalls or fails is sent again,
+ * smaller, on a new connection; the upload continues from what the server
+ * holds, so nothing that arrived is sent twice.
+ */
+async function putWithProgress(url: string, blob: Blob, onProgress?: (pct: number) => void): Promise<void> {
+  const total = blob.size
+  let offset = 0
+  let size = UPLOAD_CHUNK_BYTES
+  let failures = 0
+  // After a failure: a smaller piece, a short wait, and an end to trying.
+  const failed = async (err: unknown) => {
+    if (++failures >= UPLOAD_CHUNK_TRIES) throw err
+    size = Math.max(UPLOAD_MIN_CHUNK_BYTES, size >> 1)
+    await sleep(Math.min(500 * 2 ** (failures - 1), 4000))
+  }
+  while (offset < total) {
+    const start = offset
+    const end = Math.min(start + size, total)
+    let res: { status: number; data: unknown }
+    try {
+      res = await putOnce(`${url}?offset=${start}&total=${total}`, blob.slice(start, end), 'application/octet-stream',
+        (loaded) => onProgress?.(Math.round(((start + loaded) / total) * 100)))
+    } catch (err) {
+      await failed(err)
+      continue
+    }
+    const ok = res.status >= 200 && res.status < 300
+    const received = (res.data as { received?: unknown } | null)?.received
+    const known = typeof received === 'number' && received >= 0 && received <= total
+    // A server that does not know pieces stored this piece as the whole file.
+    if (ok && !known) return putWhole(url, blob, onProgress)
+    if ((ok || res.status === 409) && known) {
+      offset = received as number
+      if (offset > start) failures = 0
+      else await failed(putFailed(res.status))
+      continue
+    }
+    // Busy or broken server: try again. Anything else (bad or expired link) will not get better.
+    if (res.status === 429 || res.status >= 500) await failed(putFailed(res.status))
+    else throw putFailed(res.status)
+  }
 }
 
 /** compressImage failing is a file problem, not the network. */
