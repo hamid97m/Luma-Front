@@ -30,15 +30,15 @@ describe('first-open default locale', () => {
     expect(mapCountryToLocale(undefined)).toBeNull()
   })
 
-  it('Telegram decides when Persian/Arabic, else the country, else English', () => {
+  it('Telegram decides when Persian/Arabic, else the country, else Persian', () => {
     expect(pickDefaultLocale('fa', 'US')).toBe('fa')
     expect(pickDefaultLocale('ar-SA', 'IR')).toBe('ar')
     expect(pickDefaultLocale('en', 'IR')).toBe('fa')
     expect(pickDefaultLocale('en', 'AE')).toBe('ar')
     expect(pickDefaultLocale(undefined, 'IR')).toBe('fa')
-    expect(pickDefaultLocale('de', 'DE')).toBe('en')
-    expect(pickDefaultLocale('en', null)).toBe('en')
-    expect(pickDefaultLocale(null, null)).toBe('en')
+    expect(pickDefaultLocale('de', 'DE')).toBe('fa')
+    expect(pickDefaultLocale('en', null)).toBe('fa')
+    expect(pickDefaultLocale(null, null)).toBe('fa')
   })
 })
 
