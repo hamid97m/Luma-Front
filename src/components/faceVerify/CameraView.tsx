@@ -208,8 +208,9 @@ export function CameraView({ videoRef, stream, pose, done, pending, notice, isLa
 }
 
 const FACE_KEYFRAMES = `
-@keyframes face-turn-left { 0%,20% { transform: translateX(0) } 55%,85% { transform: translateX(-7px) } 100% { transform: translateX(0) } }
-@keyframes face-turn-right { 0%,20% { transform: translateX(0) } 55%,85% { transform: translateX(7px) } 100% { transform: translateX(0) } }
+@keyframes face-turn-left { 0%,15% { transform: translateX(0) } 50%,80% { transform: translateX(-9px) } 100% { transform: translateX(0) } }
+@keyframes face-turn-right { 0%,15% { transform: translateX(0) } 50%,80% { transform: translateX(9px) } 100% { transform: translateX(0) } }
+@keyframes face-breathe { 0%,100% { transform: scale(1) } 50% { transform: scale(1.08) } }
 @keyframes face-chevron-left { 0%,100% { transform: translate(0,-50%); opacity: .55 } 50% { transform: translate(-6px,-50%); opacity: 1 } }
 @keyframes face-chevron-right { 0%,100% { transform: translate(0,-50%); opacity: .55 } 50% { transform: translate(6px,-50%); opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { [data-face-anim] { animation: none !important } }
@@ -218,10 +219,18 @@ const FACE_KEYFRAMES = `
 /** Small animated head showing the pose to make: facing forward, or the
  *  features sliding toward the side to turn (screen direction, mirrored view). */
 function FacePoseHint({ pose }: { pose: FacePose }) {
-  const anim = pose === 'left' ? 'face-turn-left 2.4s ease-in-out infinite'
-    : pose === 'right' ? 'face-turn-right 2.4s ease-in-out infinite' : undefined
+  const anim = pose === 'left' ? 'face-turn-left 2s ease-in-out infinite'
+    : pose === 'right' ? 'face-turn-right 2s ease-in-out infinite' : undefined
   return (
-    <svg width="56" height="64" viewBox="0 0 56 64" aria-hidden="true" data-testid={`face-hint-${pose}`}>
+    <svg
+      width="80"
+      height="92"
+      viewBox="0 0 56 64"
+      aria-hidden="true"
+      data-testid={`face-hint-${pose}`}
+      data-face-anim
+      style={{ animation: pose === 'front' ? 'face-breathe 2s ease-in-out infinite' : undefined, transformOrigin: 'center' }}
+    >
       <defs>
         <clipPath id="face-hint-clip"><ellipse cx="28" cy="34" rx="19" ry="24" /></clipPath>
       </defs>
