@@ -5,6 +5,7 @@ import { Button } from '../components/ui'
 import { FaceCheckFlow, FaceMessage, type FaceCheckOutcome } from '../components/faceVerify/FaceCheckFlow.js'
 
 type View = 'loading' | 'check' | 'review'
+const REVIEW_POLL_MS = 5000
 
 // Shown while an admin requires a face check (selfie KYC). Like PhotoRequired
 // it locks the app. Passed → reload into the app; otherwise the attempt
@@ -25,11 +26,25 @@ export function FaceVerify() {
     return () => { alive = false }
   }, [])
 
+  // While waiting, ask again every few seconds: the comparison with a new
+  // profile photo finishes on its own, and an admin may decide meanwhile.
+  // Requirement gone (passed / approved), a retry is open (rejected), or the
+  // new photo wasn't the user either (paused again) → reload onto the right screen.
+  useEffect(() => {
+    if (view !== 'review') return
+    const timer = setInterval(() => {
+      api.faceVerification.status()
+        .then((s) => { if (!s.required || s.state !== 'review' || s.photoMismatch) window.location.reload() })
+        .catch(() => {})
+    }, REVIEW_POLL_MS)
+    return () => clearInterval(timer)
+  }, [view])
+
   const onOutcome = (outcome: FaceCheckOutcome) => {
     if (outcome === 'review' || outcome === 'inReview') setView('review')
     // passed / not required anymore (/ captured, signup only): re-run auth into the app.
-    // rejected (clear mismatch with the profile photos): the same reload lands
-    // back here, now saying the last attempt wasn't accepted.
+    // photo_required (the profile photos are someone else): the account is
+    // paused now, so the same reload lands on the "upload your own photo" screen.
     else window.location.reload()
   }
 

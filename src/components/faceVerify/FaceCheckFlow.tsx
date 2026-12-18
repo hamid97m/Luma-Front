@@ -17,7 +17,7 @@ import {
   stripDataUrl,
 } from './camera.js'
 
-export type FaceCheckOutcome = 'passed' | 'review' | 'captured' | 'rejected' | 'inReview' | 'notRequired'
+export type FaceCheckOutcome = 'passed' | 'review' | 'captured' | 'photo_required' | 'inReview' | 'notRequired'
 
 interface Props {
   /** `gate`: the blocking full-screen check. `signup`: an onboarding step

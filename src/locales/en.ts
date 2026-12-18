@@ -198,6 +198,8 @@ export const en = {
   photoRequired: {
     title: 'We need a fresh photo',
     body: 'We reviewed your profile photo and it looks fake or has a problem, so your profile is temporarily hidden. Please upload a real, standard photo of yourself.',
+    notYouTitle: 'That photo is not you',
+    notYouBody: 'Your profile photo does not match the face from your face check, so it was removed. Please upload a photo of yourself — no need to take the selfies again.',
     upload: 'Upload photo',
     uploading: 'Uploading…',
     error: "Upload didn't go through. Please try again.",

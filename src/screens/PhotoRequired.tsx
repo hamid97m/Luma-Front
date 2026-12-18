@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
@@ -14,6 +14,17 @@ export function PhotoRequired() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editingFile, setEditingFile] = useState<File | null>(null)
+  // Paused by the face check (the photos are not the selfie's face): say so.
+  // Unknown / failed → the general wording.
+  const [notYou, setNotYou] = useState(false)
+
+  useEffect(() => {
+    let alive = true
+    api.faceVerification.status()
+      .then((s) => { if (alive) setNotYou(s.photoMismatch === true) })
+      .catch(() => {})
+    return () => { alive = false }
+  }, [])
 
   function onPick(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -42,8 +53,8 @@ export function PhotoRequired() {
       <div className="w-[72px] h-[72px] rounded-m3-lg bg-primary-container flex items-center justify-center">
         <Icon name="camera" size={32} className="text-primary" />
       </div>
-      <h1 className="text-[24px] font-medium">{t.photoRequired.title}</h1>
-      <p className="text-[14px] text-txt2 leading-relaxed">{t.photoRequired.body}</p>
+      <h1 className="text-[24px] font-medium">{notYou ? t.photoRequired.notYouTitle : t.photoRequired.title}</h1>
+      <p className="text-[14px] text-txt2 leading-relaxed">{notYou ? t.photoRequired.notYouBody : t.photoRequired.body}</p>
       {error && <p className="text-[13px] text-error">{error}</p>}
       <label
         className={[

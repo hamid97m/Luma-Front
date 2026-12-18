@@ -366,11 +366,15 @@ export type AskLinkState =
 /** Face verification (selfie check) — GET /face-verification/status. */
 export interface FaceVerificationStatus {
   required: boolean
-  /** `review` = latest attempt waits for an admin; `rejected` = latest attempt was rejected (retry allowed). */
+  /** `review` = latest attempt waits for an admin, or for the automatic comparison with a new profile photo;
+   *  `rejected` = latest attempt was rejected (retry allowed). */
   state: 'none' | 'review' | 'rejected'
   verifiedAt: string | null
   /** The face check is currently an onboarding step (signup mode). */
   signupStep?: boolean
+  /** Paused because the profile photos are clearly not the face from the selfie:
+   *  the paused screen asks for the user's own photo. */
+  photoMismatch?: boolean
 }
 
 export type FacePose = 'front' | 'left' | 'right'

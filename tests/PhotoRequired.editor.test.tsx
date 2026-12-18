@@ -16,6 +16,23 @@ describe('PhotoRequired photo editor wiring', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(api.photos.upload).mockResolvedValue({ id: 'p1', url: 'u', position: 0 } as never)
+    vi.mocked(api.faceVerification.status).mockResolvedValue({ required: false, state: 'none', verifiedAt: null })
+  })
+
+  it('shows the general wording by default, also when the status cannot be read', async () => {
+    vi.mocked(api.faceVerification.status).mockRejectedValue(new Error('offline'))
+    render(<PhotoRequired />)
+    expect(screen.getByText(t.photoRequired.title)).toBeInTheDocument()
+    await waitFor(() => expect(api.faceVerification.status).toHaveBeenCalled())
+    expect(screen.queryByText(t.photoRequired.notYouTitle)).not.toBeInTheDocument()
+  })
+
+  it('paused by the face check → says the photo is not the user', async () => {
+    vi.mocked(api.faceVerification.status).mockResolvedValue({ required: true, state: 'review', verifiedAt: null, photoMismatch: true })
+    render(<PhotoRequired />)
+    expect(await screen.findByText(t.photoRequired.notYouTitle)).toBeInTheDocument()
+    expect(screen.getByText(t.photoRequired.notYouBody)).toBeInTheDocument()
+    expect(screen.queryByText(t.photoRequired.title)).not.toBeInTheDocument()
   })
 
   it('opens the editor on file select and uploads the edited file on confirm', async () => {

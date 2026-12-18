@@ -45,6 +45,7 @@ vi.mock('../src/api.ts', () => ({
       setLocale: vi.fn(() => Promise.resolve({ ok: true, locale: 'fa' })),
       checkText: vi.fn(() => Promise.resolve({ ok: true })),
     },
+    faceVerification: { status: vi.fn(() => Promise.resolve({ required: false, state: 'none', verifiedAt: null })), submit: vi.fn() },
     photos: { getUploadUrl: vi.fn(), delete: vi.fn(), reorder: vi.fn(), upload: vi.fn(), uploadFile: vi.fn(), fromTelegram: vi.fn() },
     discovery: { feed: vi.fn() },
     swipes: { swipe: vi.fn() },
