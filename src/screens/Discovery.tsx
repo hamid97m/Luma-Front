@@ -333,7 +333,7 @@ export function Discovery({ onOpenChat }: Props) {
   )
 
   // Rendered on top of both the main card stack and the limited screen: a
-  // like that lands as the 20th swipe can both match AND trip the limit, so
+  // like that lands as the last free swipe can both match AND trip the limit, so
   // the match popup must still show even while `limited` is true.
   const matchPopupNode = (
     <>
