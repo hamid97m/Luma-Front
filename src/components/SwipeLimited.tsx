@@ -15,9 +15,11 @@ interface Props {
   /** Fired once when the countdown reaches zero. */
   onExpired: () => void
   onGetPremium: () => void
+  /** Swipes per window for this user (20 for women, 10 otherwise). */
+  limit: number
 }
 
-export function SwipeLimited({ resetAt, onExpired, onGetPremium }: Props) {
+export function SwipeLimited({ resetAt, onExpired, onGetPremium, limit }: Props) {
   const [now, setNow] = useState(() => Date.now())
   const left = Math.max(0, new Date(resetAt).getTime() - now)
   const expired = left <= 0
@@ -52,7 +54,7 @@ export function SwipeLimited({ resetAt, onExpired, onGetPremium }: Props) {
       </div>
 
       <h2 className="text-[22px] font-medium text-txt">{t.swipeLimit.title}</h2>
-      <p className="text-txt2 text-[14px] leading-relaxed max-w-[250px]">{t.swipeLimit.body}</p>
+      <p className="text-txt2 text-[14px] leading-relaxed max-w-[250px]">{t.swipeLimit.body(limit)}</p>
 
       <div className="mt-3.5 w-full bg-primary-container text-on-primary-container rounded-m3-xl p-4 flex flex-col gap-3 items-center">
         <div className="flex items-center gap-2">

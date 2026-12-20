@@ -70,6 +70,7 @@ export function Discovery({ onOpenChat }: Props) {
   const premiumStatus = usePremiumStore((s) => s.status)
   // Buying premium clears the limit instantly (server stops gating; no refetch needed).
   const isMan = useAuthStore((s) => s.user?.gender === 'man')
+  const isWoman = useAuthStore((s) => s.user?.gender === 'woman')
   // For cards without the server's `messageRequest` flag: someone who only sees
   // women always needs an opener; otherwise a 400 message_required says so.
   const seeksWomenOnly = useAuthStore((s) => s.user?.looking_for === 'women')
@@ -408,6 +409,7 @@ export function Discovery({ onOpenChat }: Props) {
       <div className="h-full bg-bg text-txt flex flex-col">
         <SwipeLimited
           resetAt={limitResetAt!}
+          limit={isWoman ? 20 : 10}
           onExpired={() => { setLimitResetAt(null); refresh() }}
           onGetPremium={() => { haptic.impact('medium'); setPaywallOpen(true) }}
         />
