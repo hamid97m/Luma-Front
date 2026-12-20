@@ -4,14 +4,14 @@ import { t } from '../../i18n.js'
 import { haptic, needsInPageBack } from '../../telegram.js'
 import { Button, Icon, type IconName } from '../ui'
 import type { FaceCheckCode, FacePose } from '../../types.js'
-import { CameraView } from './CameraView.js'
+import { CameraView, poseLabel } from './CameraView.js'
 import {
-  POSES,
   CameraError,
   type CameraFailure,
   captureFrame,
   faceSubmitError,
   openFrontCamera,
+  posesFor,
   restartPose,
   stopStream,
   stripDataUrl,
@@ -45,8 +45,9 @@ type Phase =
 
 type Shots = Partial<Record<FacePose, string>>
 
-// Intro → three live selfies (front / left / right) in an oval guide →
-// submit. Shared by the blocking FaceVerify screen and the onboarding step.
+// Intro → live selfies in an oval guide → submit: one front selfie for signup
+// and the voluntary check, front / left / right for the blocking check
+// (posesFor). Shared by the FaceVerify screen and the onboarding step.
 export function FaceCheckFlow({ mode, rejectedBefore = false, onOutcome, onClose, onCameraError, onSubmit, onRejected }: Props) {
   const [phase, setPhase] = useState<Phase>({ kind: 'intro' })
   const [poseIdx, setPoseIdx] = useState(0)
@@ -89,8 +90,9 @@ export function FaceCheckFlow({ mode, rejectedBefore = false, onOutcome, onClose
     }
   }, [onCameraError])
 
-  const pose = POSES[poseIdx]
-  const isLast = poseIdx === POSES.length - 1
+  const poses = posesFor(mode)
+  const pose = poses[poseIdx]
+  const isLast = poseIdx === poses.length - 1
 
   function onCapture() {
     const video = videoRef.current
@@ -117,14 +119,15 @@ export function FaceCheckFlow({ mode, rejectedBefore = false, onOutcome, onClose
   }
 
   async function submit(all: Shots) {
-    if (!all.front || !all.left || !all.right) return
+    const front = all.front
+    if (!front || poses.some((p) => !all[p])) return
     setPhase({ kind: 'submitting' })
     onSubmit?.()
     try {
       const res = await api.faceVerification.submit({
-        front: stripDataUrl(all.front),
-        left: stripDataUrl(all.left),
-        right: stripDataUrl(all.right),
+        front: stripDataUrl(front),
+        ...(all.left && poses.includes('left') ? { left: stripDataUrl(all.left) } : {}),
+        ...(all.right && poses.includes('right') ? { right: stripDataUrl(all.right) } : {}),
       })
       if (!mounted.current) return
       haptic.notification('success')
@@ -137,10 +140,10 @@ export function FaceCheckFlow({ mode, rejectedBefore = false, onOutcome, onClose
         case 'check': {
           haptic.notification('error')
           onRejected?.(failure.code)
-          const from = POSES.indexOf(restartPose(failure.code, failure.pose))
+          const from = Math.max(0, poses.indexOf(restartPose(failure.code, failure.pose)))
           // Keep the shots before the failing pose; retake from there on.
           const kept: Shots = {}
-          POSES.slice(0, from).forEach((p) => { if (all[p]) kept[p] = all[p] })
+          poses.slice(0, from).forEach((p) => { if (all[p]) kept[p] = all[p] })
           setShots(kept)
           setPoseIdx(from)
           setNotice(t.faceVerify.errors[failure.code])
@@ -167,6 +170,7 @@ export function FaceCheckFlow({ mode, rejectedBefore = false, onOutcome, onClose
         videoRef={videoRef}
         stream={stream}
         pose={pose}
+        poses={poses}
         done={shots}
         pending={pending}
         notice={notice}
@@ -239,14 +243,16 @@ export function FaceCheckFlow({ mode, rejectedBefore = false, onOutcome, onClose
         </p>
       )}
       <p className="text-[14px] text-txt2 leading-relaxed">{signup ? t.faceVerify.signupBody : verify ? t.verified.flowBody : t.faceVerify.introBody}</p>
-      <div className="flex gap-2" aria-hidden="true">
-        {[t.faceVerify.poseFront, t.faceVerify.poseLeft, t.faceVerify.poseRight].map((label, i) => (
-          <span key={label} className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-surface text-txt2 text-[13px] font-medium">
-            <span className="text-primary">{i + 1}</span>
-            {label}
-          </span>
-        ))}
-      </div>
+      {poses.length > 1 && (
+        <div className="flex gap-2" aria-hidden="true">
+          {poses.map((p, i) => (
+            <span key={p} className="inline-flex items-center gap-1 h-8 px-3 rounded-full bg-surface text-txt2 text-[13px] font-medium">
+              <span className="text-primary">{i + 1}</span>
+              {poseLabel(p)}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="w-full flex gap-3 items-start text-start rounded-m3-lg bg-surface px-4 py-3">
         <Icon name="lock" size={20} className="text-primary flex-none mt-0.5" />
         <p className="text-[13px] text-txt2 leading-relaxed">{t.faceVerify.privacy}</p>

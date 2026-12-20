@@ -3,12 +3,13 @@ import { createPortal } from 'react-dom'
 import { t } from '../../i18n.js'
 import { Icon } from '../ui'
 import type { FacePose } from '../../types.js'
-import { POSES } from './camera.js'
 
 interface Props {
   videoRef: RefObject<HTMLVideoElement>
   stream: MediaStream | null
   pose: FacePose
+  /** The selfies this check asks for, in order (one, or front / left / right). */
+  poses: FacePose[]
   done: Partial<Record<FacePose, unknown>>
   /** Data URL of the shot awaiting retake/next; null while live. */
   pending: string | null
@@ -50,7 +51,7 @@ function useOvalHole(wrapRef: RefObject<HTMLDivElement>, ovalRef: RefObject<HTML
   return hole
 }
 
-export function CameraView({ videoRef, stream, pose, done, pending, notice, isLast, onCapture, onRetake, onNext }: Props) {
+export function CameraView({ videoRef, stream, pose, poses, done, pending, notice, isLast, onCapture, onRetake, onNext }: Props) {
   const wrapRef = useRef<HTMLDivElement>(null)
   const ovalRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -111,8 +112,9 @@ export function CameraView({ videoRef, stream, pose, done, pending, notice, isLa
           className="relative z-10 flex-none flex flex-col items-center gap-3 px-4 pb-3 text-center"
           style={{ paddingTop: 'calc(max(var(--tg-safe-top, 0px), env(safe-area-inset-top, 0px)) + 12px)' }}
         >
-          <div className="flex gap-2" dir="ltr">
-            {POSES.map((p) => {
+          {/* Progress: only when there is more than one selfie to take. */}
+          <div className={poses.length > 1 ? 'flex gap-2' : 'hidden'} dir="ltr">
+            {poses.map((p) => {
               const active = p === pose
               const complete = !!done[p] && !active
               return (

@@ -1,6 +1,12 @@
 import type { FaceCheckCode, FacePose } from '../../types.js'
 
 export const POSES: FacePose[] = ['front', 'left', 'right']
+const FRONT_ONLY: FacePose[] = ['front']
+
+/** The selfies a check asks for: only the blocking check an admin required
+ *  keeps the head turns; signup and the voluntary check take one front selfie
+ *  (the server decides the same way — backend faceVerify/decide.ts posesFor). */
+export const posesFor = (mode: 'gate' | 'signup' | 'verify'): FacePose[] => (mode === 'gate' ? POSES : FRONT_ONLY)
 
 /** Longest side of a captured selfie, and its JPEG quality (~100 KB). */
 export const CAPTURE_MAX_SIDE = 960

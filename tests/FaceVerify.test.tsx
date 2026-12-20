@@ -13,6 +13,7 @@ vi.mock('../src/telegram.js', async (importOriginal) => ({
 }))
 
 import { FaceVerify } from '../src/screens/FaceVerify.js'
+import { FaceCheckFlow } from '../src/components/faceVerify/FaceCheckFlow.js'
 import { api } from '../src/api.js'
 import { haptic } from '../src/telegram.js'
 import { t } from '../src/i18n.js'
@@ -139,6 +140,29 @@ describe('FaceVerify screen', () => {
     expect(vi.mocked(HTMLCanvasElement.prototype.toDataURL).mock.calls[0]).toEqual(['image/jpeg', 0.85])
     const canvas = vi.mocked(HTMLCanvasElement.prototype.toDataURL).mock.contexts[0] as HTMLCanvasElement
     expect([canvas.width, canvas.height]).toEqual([960, 720])
+  })
+
+  it.each(['signup', 'verify'] as const)('%s takes one front selfie: no head turns, no progress, only `front` is sent', async (mode) => {
+    vi.mocked(api.faceVerification.submit)
+      .mockRejectedValueOnce(httpError(422, { error: 'face_check_failed', code: 'no_face', pose: 'front' }))
+      .mockResolvedValueOnce({ status: 'captured' })
+    const onOutcome = vi.fn()
+    render(<FaceCheckFlow mode={mode} onOutcome={onOutcome} />)
+    // The intro doesn't list the three poses.
+    expect(screen.queryByText(t.faceVerify.poseLeft)).not.toBeInTheDocument()
+    await startCamera()
+    expect(screen.getByText(t.faceVerify.instructionFront)).toBeInTheDocument()
+    expect(activeChip()).toContain(t.faceVerify.poseFront)
+
+    // The first shot is already the last one.
+    captureAndNext(t.faceVerify.send)
+    await waitFor(() => expect(api.faceVerification.submit).toHaveBeenCalledWith({ front: 'SHOT1' }))
+    // A refused shot is retaken on the same (only) step.
+    expect(await screen.findByText(t.faceVerify.errors.no_face)).toBeInTheDocument()
+    expect(screen.queryByTestId('face-arrow-left')).not.toBeInTheDocument()
+    captureAndNext(t.faceVerify.send)
+    await waitFor(() => expect(api.faceVerification.submit).toHaveBeenLastCalledWith({ front: 'SHOT2' }))
+    await waitFor(() => expect(onOutcome).toHaveBeenCalledWith('captured'))
   })
 
   it('review result → waiting screen and camera stopped', async () => {

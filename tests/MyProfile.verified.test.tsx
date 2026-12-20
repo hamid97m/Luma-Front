@@ -105,7 +105,7 @@ describe('VerifyFlowOverlay outcomes', () => {
     fireEvent.click(await screen.findByRole('button', { name: t.faceVerify.start }))
     await screen.findByTestId('face-camera')
     await waitFor(() => expect(screen.getByRole('button', { name: t.faceVerify.capture })).not.toBeDisabled())
-    for (const label of [t.faceVerify.next, t.faceVerify.next, t.faceVerify.send]) {
+    for (const label of [t.faceVerify.send]) { // the voluntary check takes one front selfie
       fireEvent.click(screen.getByRole('button', { name: t.faceVerify.capture }))
       fireEvent.click(screen.getByRole('button', { name: label }))
     }

@@ -488,13 +488,14 @@ export const api = {
   },
   faceVerification: {
     status: () => request<FaceVerificationStatus>('/face-verification/status'),
-    // Three selfies as bare base64 JPEG (no `data:` prefix). Rejects with
+    // Selfies as bare base64 JPEG (no `data:` prefix): `front` alone for signup
+    // and the voluntary check, all three for the blocking check. Rejects with
     // 422 { error: 'face_check_failed', code, pose? }, 409 already_in_review /
     // not_required, 429 — parse with faceSubmitError() (components/faceVerify/camera).
     // In signup mode (onboarding step) a success is { status: 'captured' }.
     // 'photo_required': the profile photos are clearly someone else — the account
     // is now paused until the user uploads their own photo (the selfie is kept).
-    submit: (shots: { front: string; left: string; right: string }) =>
+    submit: (shots: { front: string; left?: string; right?: string }) =>
       request<{ status: 'passed' | 'review' | 'captured' | 'photo_required' }>('/face-verification', {
         method: 'POST',
         body: JSON.stringify(shots),
