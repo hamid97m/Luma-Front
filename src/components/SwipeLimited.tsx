@@ -16,7 +16,7 @@ interface Props {
   /** Fired once when the countdown reaches zero. */
   onExpired: () => void
   onGetPremium: () => void
-  /** Swipes per window for this user (30 on the first day, then 20 for women, 10 otherwise). */
+  /** Swipes per window for this user (30 on the first day, then 30 for women, 10 otherwise). */
   limit: number
 }
 
