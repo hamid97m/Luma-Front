@@ -145,7 +145,7 @@ export const fa = {
     queueInviteCta: (d: number) => `دعوت یه دوست — ${d} روز رایگان`,
     queuePremiumSub: 'با پرمیوم همه‌ی کسایی که لایکت کردن رو ببین.',
     queuePremiumCta: 'خرید پرمیوم',
-    freeLikeUsed: 'لایک رایگان امروزت رو دیدی؛ فردا یکی دیگه می‌بینی.',
+    freeLikeUsed: 'لایک‌های رایگان امروزت رو دیدی؛ فردا چند نفر دیگه می‌بینی.',
     unlockedUntil: (date: string) => `همه‌ی لایک‌ها تا ${date} برات بازه`,
     unlockedMore: (d: number) => `+${d} روز`,
   },

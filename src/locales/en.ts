@@ -148,7 +148,7 @@ export const en = {
     queueInviteCta: (d: number) => `Invite a friend — ${d === 1 ? '1 day' : `${d} days`} free`,
     queuePremiumSub: 'Go Premium to see everyone who liked you.',
     queuePremiumCta: 'Get Premium',
-    freeLikeUsed: "You've seen today's free like. You'll get another one tomorrow.",
+    freeLikeUsed: "You've seen today's free likes. You'll get more tomorrow.",
     unlockedUntil: (date: string) => `All likes are open until ${date}`,
     unlockedMore: (d: number) => (d === 1 ? '+1 day' : `+${d} days`),
   },

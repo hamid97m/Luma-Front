@@ -164,7 +164,7 @@ export const ar = {
     queueInviteCta: (d: number) => `ادعي صديقة — ${days(d)} مجانًا`,
     queuePremiumSub: 'اشتركي في بريميوم لتري كل من أُعجب بكِ.',
     queuePremiumCta: 'اشتركي في بريميوم',
-    freeLikeUsed: 'رأيتِ إعجابك المجاني لهذا اليوم؛ غدًا ترين إعجابًا آخر.',
+    freeLikeUsed: 'رأيتِ إعجاباتك المجانية لهذا اليوم؛ غدًا ترين المزيد.',
     unlockedUntil: (date: string) => `كل الإعجابات مفتوحة لكِ حتى ${date}`,
     unlockedMore: (d: number) => `+${days(d)}`,
   },
