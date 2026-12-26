@@ -4,7 +4,7 @@ import { t } from '../../i18n.js'
 import { haptic } from '../../telegram.js'
 import { Icon } from '../ui/index.js'
 import { VerifiedInfoSheet } from './VerifiedInfoSheet.js'
-import { VERIFIED_GREEN, VERIFIED_GREEN_ON_DARK } from './colors.js'
+import { VERIFIED_COLOR, VERIFIED_COLOR_ON_DARK } from './colors.js'
 
 interface Props {
   /** The verified person's name, used in the explanation sheet. */
@@ -22,7 +22,7 @@ const stop = (e: SyntheticEvent) => e.stopPropagation()
 export function VerifiedTag({ name, variant = 'plain', iconOnly = false, className = '' }: Props) {
   const [open, setOpen] = useState(false)
   const overlay = variant === 'overlay'
-  const green = overlay ? VERIFIED_GREEN_ON_DARK : VERIFIED_GREEN
+  const color = overlay ? VERIFIED_COLOR_ON_DARK : VERIFIED_COLOR
 
   return (
     <>
@@ -42,10 +42,10 @@ export function VerifiedTag({ name, variant = 'plain', iconOnly = false, classNa
         style={
           iconOnly ? undefined
             : overlay ? { background: 'rgba(0,0,0,.45)', backdropFilter: 'blur(8px)' }
-              : { background: `color-mix(in srgb, ${VERIFIED_GREEN} 14%, transparent)` }
+              : { background: `color-mix(in srgb, ${VERIFIED_COLOR} 14%, transparent)` }
         }
       >
-        <Icon name="verified" size={iconOnly ? 20 : 16} style={{ color: green }} />
+        <Icon name="verified" size={iconOnly ? 20 : 16} style={{ color }} />
         {!iconOnly && t.verified.tag}
       </button>
 

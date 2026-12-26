@@ -1,5 +1,6 @@
-// The verified badge is green on purpose: the premium badge is the blue check.
+// The verified badge is violet on purpose: the online dot is green and the
+// premium badge is the blue check, and all three can sit in the same row.
 /** On normal surfaces (reads on both the light and the dark theme). */
-export const VERIFIED_GREEN = '#1FA855'
+export const VERIFIED_COLOR = '#7A5AF8'
 /** On photos / dark translucent pills. */
-export const VERIFIED_GREEN_ON_DARK = '#34D17A'
+export const VERIFIED_COLOR_ON_DARK = '#A594FF'

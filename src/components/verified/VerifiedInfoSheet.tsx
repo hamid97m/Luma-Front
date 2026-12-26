@@ -2,7 +2,7 @@ import { t } from '../../i18n.js'
 import { haptic } from '../../telegram.js'
 import { useAuthStore, useVerifyStore } from '../../store.js'
 import { Button, Icon, Sheet } from '../ui/index.js'
-import { VERIFIED_GREEN } from './colors.js'
+import { VERIFIED_COLOR } from './colors.js'
 
 interface Props {
   open: boolean
@@ -28,9 +28,9 @@ export function VerifiedInfoSheet({ open, onClose, name = '', own = false }: Pro
       <div className="flex flex-col items-center text-center pb-2" data-testid="verified-sheet">
         <div
           className="w-14 h-14 rounded-m3-lg flex items-center justify-center mb-3.5"
-          style={{ background: `color-mix(in srgb, ${VERIFIED_GREEN} 16%, transparent)` }}
+          style={{ background: `color-mix(in srgb, ${VERIFIED_COLOR} 16%, transparent)` }}
         >
-          <Icon name="verified" size={30} style={{ color: VERIFIED_GREEN }} />
+          <Icon name="verified" size={30} style={{ color: VERIFIED_COLOR }} />
         </div>
         <h2 className="text-[19px] font-semibold text-txt">{t.verified.sheetTitle}</h2>
         <p className="mt-2.5 text-[13.5px] leading-[1.9] text-txt2">

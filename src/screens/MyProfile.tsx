@@ -7,7 +7,7 @@ import { PhotoEditor } from '../components/PhotoEditor.js'
 import { PhotoUploadProgress } from '../components/PhotoUploadProgress.js'
 import { PremiumCard } from '../components/premium/PremiumCard.js'
 import { VerifiedInfoSheet } from '../components/verified/VerifiedInfoSheet.js'
-import { VERIFIED_GREEN } from '../components/verified/colors.js'
+import { VERIFIED_COLOR } from '../components/verified/colors.js'
 import { Card, IconButton, Icon, Sheet } from '../components/ui/index.js'
 import type { IconName } from '../components/ui/index.js'
 import { haptic } from '../telegram.js'
@@ -353,7 +353,7 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
             className="w-full text-start bg-primary-container rounded-m3-lg p-3.5 flex items-center gap-3.5 transition-colors"
           >
             <span className="w-11 h-11 rounded-[15px] bg-bg flex-none flex items-center justify-center">
-              <Icon name="verified" size={24} style={{ color: VERIFIED_GREEN }} />
+              <Icon name="verified" size={24} style={{ color: VERIFIED_COLOR }} />
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-[15px] font-semibold text-on-primary-container">{t.verified.ctaTitle}</span>
@@ -383,7 +383,7 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
             className="w-full text-start bg-surface rounded-m3-lg p-3.5 flex items-center gap-3.5 transition-colors hover:bg-surface-high"
           >
             <span className="w-11 h-11 rounded-[15px] bg-bg flex-none flex items-center justify-center">
-              <Icon name="verified" size={24} style={{ color: VERIFIED_GREEN }} />
+              <Icon name="verified" size={24} style={{ color: VERIFIED_COLOR }} />
             </span>
             <span className="flex-1 min-w-0">
               <span className="block text-[15px] font-medium text-txt">{t.verified.ownTitle}</span>
@@ -414,7 +414,7 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
 
         {/* Name */}
         <InfoCard>
-          <FieldLabel>{t.profile.nameLabel}{faceVerification === 'verified' && <Icon name="verified" size={13} style={{ color: VERIFIED_GREEN }} />}</FieldLabel>
+          <FieldLabel>{t.profile.nameLabel}{faceVerification === 'verified' && <Icon name="verified" size={13} style={{ color: VERIFIED_COLOR }} />}</FieldLabel>
           <input
             value={name}
             onChange={(e) => {

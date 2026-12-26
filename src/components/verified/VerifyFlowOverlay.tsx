@@ -5,7 +5,7 @@ import { useBackButton } from '../../telegram.js'
 import { useAuthStore, useVerifyStore } from '../../store.js'
 import { Button, Icon, type IconName } from '../ui/index.js'
 import { FaceCheckFlow, type FaceCheckOutcome } from '../faceVerify/FaceCheckFlow.js'
-import { VERIFIED_GREEN } from './colors.js'
+import { VERIFIED_COLOR } from './colors.js'
 
 type View = 'flow' | 'passed' | 'review'
 
@@ -43,7 +43,7 @@ export function VerifyFlowOverlay() {
     >
       {view === 'flow' && <FaceCheckFlow mode="verify" onOutcome={onOutcome} onClose={close} />}
       {view === 'passed' && (
-        <Final icon="verified" color={VERIFIED_GREEN} title={t.verified.passedTitle} body={t.verified.passedBody} onDone={close} />
+        <Final icon="verified" color={VERIFIED_COLOR} title={t.verified.passedTitle} body={t.verified.passedBody} onDone={close} />
       )}
       {view === 'review' && (
         <Final icon="clock" title={t.verified.reviewTitle} body={t.verified.reviewBody} onDone={close} />
