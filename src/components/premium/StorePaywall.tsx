@@ -8,10 +8,12 @@ import {
 } from '../../nativeStore.js'
 import { useAuthStore, usePremiumStore } from '../../store.js'
 import { Icon, Sheet } from '../ui'
+import { ReplyFreeCard, type ReplyFrom } from './ReplyFreeCard.js'
 
 interface Props {
   onClose: () => void
   subtitle?: string
+  replyFrom?: ReplyFrom
 }
 
 type Notice = { tone: 'error' | 'info'; text: string }
@@ -24,7 +26,7 @@ interface Shown {
 
 // Android app: Premium is bought through the build's store (Cafe Bazaar or
 // Myket), at the store's own prices. Replaces the Stars / card checkout.
-export function StorePaywall({ onClose, subtitle }: Props) {
+export function StorePaywall({ onClose, subtitle, replyFrom }: Props) {
   const store = nativeStore()
   const status = usePremiumStore((s) => s.status)
   const storeName = store ? t.premium.store.names[store] : ''
@@ -175,7 +177,9 @@ export function StorePaywall({ onClose, subtitle }: Props) {
         </span>
       }
     >
-      <p className="text-txt2 text-[14px] mb-3.5 -mt-1">{subtitle ?? t.premium.subtitle}</p>
+      {replyFrom
+        ? <ReplyFreeCard person={replyFrom} />
+        : <p className="text-txt2 text-[14px] mb-3.5 -mt-1">{subtitle ?? t.premium.subtitle}</p>}
 
       <div className="grid grid-cols-3 gap-2 mb-4">
         {benefits.map((b) => (

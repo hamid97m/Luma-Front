@@ -315,6 +315,8 @@ export const ar = {
   premium: {
     title: 'لوما بريميوم',
     subtitle: 'اشترك في بريميوم لإرسال الرسائل',
+    replyFreeTitle: (name: string) => `الرد من ${name} مجاني`,
+    replyFreeBody: 'الطرف الآخر لا يحتاج إلى اشتراك؛ بقي اشتراكك أنت فقط.',
     days: (n: number) => days(n),
     buy: (stars: number) => `متابعة — ★${stars}`,
     asanstar: 'آسان ستار · شراء آمن للمستخدمين الإيرانيين',

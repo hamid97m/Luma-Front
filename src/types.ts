@@ -78,6 +78,8 @@ export interface Match {
   } | null
   unreadCount: number
   premiumRequired?: boolean
+  /** On a locked match: the other person can answer without paying. */
+  replyFree?: boolean
 }
 
 export interface LikerProfile {

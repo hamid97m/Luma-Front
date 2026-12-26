@@ -299,6 +299,8 @@ export const en = {
   premium: {
     title: 'Luma Premium',
     subtitle: 'Go Premium to send messages',
+    replyFreeTitle: (name: string) => `${name} can reply for free`,
+    replyFreeBody: 'No subscription needed on their side. Only your Premium is left.',
     days: (n: number) => (n === 1 ? '1 day' : `${n} days`),
     buy: (stars: number) => `Continue — ★${stars}`,
     asanstar: 'Asan Star · secure purchase for Iranian users',

@@ -515,7 +515,11 @@ export function Chat({ match, myUserId, onBack }: Props) {
         onSent={load}
       />
 
-      <PaywallSheet open={paywallOpen} onClose={() => setPaywallOpen(false)} />
+      <PaywallSheet
+        open={paywallOpen}
+        onClose={() => setPaywallOpen(false)}
+        replyFrom={match.replyFree ? { name: match.user.name, photo: match.user.photos[0] ?? null } : undefined}
+      />
 
       {peeking && (
         <ProfilePeekSheet

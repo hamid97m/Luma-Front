@@ -6,6 +6,7 @@ import { isInsideTelegram } from '../../session.js'
 import { usePremiumStore, useReferralStore } from '../../store.js'
 import { formatCountdown } from '../../utils/premium.js'
 import { Icon, Sheet } from '../ui'
+import { ReplyFreeCard, type ReplyFrom } from './ReplyFreeCard.js'
 import { HowToBuyStars } from './HowToBuyStars.js'
 import { TonPaysPaymentStep } from './TonPaysPaymentStep.js'
 import { StorePaywall } from './StorePaywall.js'
@@ -17,6 +18,8 @@ interface PaywallSheetProps {
   onClose: () => void
   /** Context-specific pitch line; defaults to the chat-gate subtitle. */
   subtitle?: string
+  /** The person the member is trying to write to, when she can answer for free. */
+  replyFrom?: ReplyFrom
 }
 
 type Phase = 'idle' | 'activating' | 'refunded' | 'error' | 'tonpays_payment'
@@ -24,7 +27,7 @@ type Phase = 'idle' | 'activating' | 'refunded' | 'error' | 'tonpays_payment'
 const POLL_INTERVAL_MS = 1500
 const POLL_MAX_TRIES = 8
 
-export function PaywallSheet({ open, onClose, subtitle }: PaywallSheetProps) {
+export function PaywallSheet({ open, onClose, subtitle, replyFrom }: PaywallSheetProps) {
   const status = usePremiumStore((s) => s.status)
   const referralEnabled = useReferralStore((s) => s.status?.enabled)
   const likesReward = useReferralStore((s) => s.status?.likesReward)
@@ -142,7 +145,7 @@ export function PaywallSheet({ open, onClose, subtitle }: PaywallSheetProps) {
   }
 
   // Android app: the build's store (Cafe Bazaar / Myket) sells Premium.
-  if (isNative()) return <StorePaywall onClose={handleClose} subtitle={subtitle} />
+  if (isNative()) return <StorePaywall onClose={handleClose} subtitle={subtitle} replyFrom={replyFrom} />
 
   const startPolling = (transactionId: string, session: number) => {
     clearPolling()
@@ -252,7 +255,9 @@ export function PaywallSheet({ open, onClose, subtitle }: PaywallSheetProps) {
         />
       ) : (
       <>
-      <p className="text-txt2 text-[14px] mb-3.5 -mt-1">{subtitle ?? t.premium.subtitle}</p>
+      {replyFrom
+        ? <ReplyFreeCard person={replyFrom} />
+        : <p className="text-txt2 text-[14px] mb-3.5 -mt-1">{subtitle ?? t.premium.subtitle}</p>}
 
       {phase === 'refunded' && <p className="text-error text-[14px] mb-4">{t.premium.refunded}</p>}
       {phase === 'error' && <p className="text-error text-[14px] mb-4">{t.premium.error}</p>}

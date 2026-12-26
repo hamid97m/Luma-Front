@@ -296,6 +296,8 @@ export const fa = {
   premium: {
     title: 'لوما پرمیوم',
     subtitle: 'برای فرستادن پیام پرمیوم شو',
+    replyFreeTitle: (name: string) => `${name} رایگان جوابت رو می‌ده`,
+    replyFreeBody: 'اون برای جواب دادن اشتراک لازم نداره؛ فقط پرمیوم تو مونده.',
     days: (n: number) => `${n} روز`,
     buy: (stars: number) => `ادامه — ★${stars}`,
     asanstar: 'آسان استار · خرید امن برای ایرانیان',
