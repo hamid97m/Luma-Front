@@ -60,7 +60,7 @@ export function PremiumCard() {
   return (
     <>
       {content}
-      <PaywallSheet open={paywallOpen} onClose={() => setPaywallOpen(false)} />
+      <PaywallSheet open={paywallOpen} onClose={() => setPaywallOpen(false)} source="profile" />
     </>
   )
 }

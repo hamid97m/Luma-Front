@@ -344,7 +344,7 @@ export function Likes({ active = true, onOpenChat, onOpenAskResults }: LikesProp
         <MatchPopup match={matchPopup} onClose={() => setMatchPopup(null)} onMessage={openMatchChat} />
       )}
 
-      <PaywallSheet open={payOpen} onClose={() => setPayOpen(false)} subtitle={t.likes.paywallSubtitle} />
+      <PaywallSheet open={payOpen} onClose={() => setPayOpen(false)} subtitle={t.likes.paywallSubtitle} source="likes" />
     </div>
   )
 }

@@ -52,6 +52,8 @@ export function Discovery({ onOpenChat }: Props) {
   const parkedIds = useRef<Set<string>>(new Set())
   const [limitResetAt, setLimitResetAt] = useState<string | null>(null)
   const [paywallOpen, setPaywallOpen] = useState(false)
+  // The member's own swipes per window, as the server counts it.
+  const [swipeLimitSize, setSwipeLimitSize] = useState<number | null>(null)
   const [directChat, setDirectChat] = useState<DirectChatStatus>({ gate: 'free', remaining: 3, limit: 3, resetAt: null })
   const [chatTarget, setChatTarget] = useState<DiscoveryProfile | null>(null)
   const [chatMode, setChatMode] = useState<'paywall' | 'confirm' | 'limit'>('confirm')
@@ -86,6 +88,7 @@ export function Discovery({ onOpenChat }: Props) {
     })
     setExhausted(done)
     if (dc) setDirectChat(dc)
+    if (swipeLimit?.limit) setSwipeLimitSize(swipeLimit.limit)
     if (swipeLimit?.limited && swipeLimit.resetAt) setLimitResetAt(floorResetAt(swipeLimit.resetAt))
     setLoading(false)
   }, [])
@@ -409,7 +412,7 @@ export function Discovery({ onOpenChat }: Props) {
       <div className="h-full bg-bg text-txt flex flex-col">
         <SwipeLimited
           resetAt={limitResetAt!}
-          limit={isWoman ? 20 : 10}
+          limit={swipeLimitSize ?? (isWoman ? 20 : 10)}
           onExpired={() => { setLimitResetAt(null); refresh() }}
           onGetPremium={() => { haptic.impact('medium'); setPaywallOpen(true) }}
         />
@@ -417,6 +420,7 @@ export function Discovery({ onOpenChat }: Props) {
           open={paywallOpen}
           onClose={() => setPaywallOpen(false)}
           subtitle={t.swipeLimit.paywallSubtitle}
+          source="swipe_limit"
         />
         {matchPopupNode}
       </div>
@@ -486,6 +490,7 @@ export function Discovery({ onOpenChat }: Props) {
         open={chatPaywallOpen}
         onClose={() => { setChatPaywallOpen(false); setChatTarget(null) }}
         subtitle={t.directChat.paywallSubtitle}
+        source="direct_chat"
       />
       <RewindSheet
         open={rewindSheetOpen}
@@ -496,6 +501,7 @@ export function Discovery({ onOpenChat }: Props) {
         open={rewindPaywallOpen}
         onClose={() => setRewindPaywallOpen(false)}
         subtitle={t.rewind.paywallSubtitle}
+        source="rewind"
       />
       {giftTarget && (
         <GiftPickerSheet

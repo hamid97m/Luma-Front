@@ -233,6 +233,8 @@ export interface SwipeResult {
 export interface SwipeLimitStatus {
   limited: boolean
   resetAt: string | null
+  /** This member's swipes per window (larger on their first day). */
+  limit?: number
 }
 
 export interface DirectChatStatus {

@@ -12,6 +12,7 @@ import { TonPaysPaymentStep } from './TonPaysPaymentStep.js'
 import { StorePaywall } from './StorePaywall.js'
 import { isNative } from '../../native.js'
 import type { TonPaysPaymentInfo } from '../../types.js'
+import { trackPaywall, type PaywallSource } from '../../paywallTrack.js'
 
 interface PaywallSheetProps {
   open: boolean
@@ -20,6 +21,8 @@ interface PaywallSheetProps {
   subtitle?: string
   /** The person the member is trying to write to, when she can answer for free. */
   replyFrom?: ReplyFrom
+  /** What opened the sheet, for the paywall statistics. */
+  source?: PaywallSource
 }
 
 type Phase = 'idle' | 'activating' | 'refunded' | 'error' | 'tonpays_payment'
@@ -27,7 +30,7 @@ type Phase = 'idle' | 'activating' | 'refunded' | 'error' | 'tonpays_payment'
 const POLL_INTERVAL_MS = 1500
 const POLL_MAX_TRIES = 8
 
-export function PaywallSheet({ open, onClose, subtitle, replyFrom }: PaywallSheetProps) {
+export function PaywallSheet({ open, onClose, subtitle, replyFrom, source }: PaywallSheetProps) {
   const status = usePremiumStore((s) => s.status)
   const referralEnabled = useReferralStore((s) => s.status?.enabled)
   const likesReward = useReferralStore((s) => s.status?.likesReward)
@@ -77,6 +80,7 @@ export function PaywallSheet({ open, onClose, subtitle, replyFrom }: PaywallShee
 
   useEffect(() => {
     if (!open) { clearPolling(); return }
+    trackPaywall('paywall_view', { source })
     sessionRef.current += 1
     setSelectedId(null)
     setPhase('idle')
@@ -139,13 +143,14 @@ export function PaywallSheet({ open, onClose, subtitle, replyFrom }: PaywallShee
   if (!open) return null
 
   const handleClose = () => {
+    trackPaywall('paywall_close', { source })
     clearPolling()
     sessionRef.current += 1
     onClose()
   }
 
   // Android app: the build's store (Cafe Bazaar / Myket) sells Premium.
-  if (isNative()) return <StorePaywall onClose={handleClose} subtitle={subtitle} replyFrom={replyFrom} />
+  if (isNative()) return <StorePaywall onClose={handleClose} subtitle={subtitle} replyFrom={replyFrom} source={source} />
 
   const startPolling = (transactionId: string, session: number) => {
     clearPolling()
@@ -186,6 +191,7 @@ export function PaywallSheet({ open, onClose, subtitle, replyFrom }: PaywallShee
     haptic.impact('medium')
     setBusy(true)
     setPhase('idle')
+    trackPaywall('buy_tap', { source, detail: `${plan.durationDays}d` })
     try {
       const res = await api.premium.checkout(plan.id)
       if (!mountedRef.current || session !== sessionRef.current) return
@@ -197,14 +203,18 @@ export function PaywallSheet({ open, onClose, subtitle, replyFrom }: PaywallShee
       const result = await openInvoice(res.invoiceLink!)
       if (!mountedRef.current || session !== sessionRef.current) return
       if (result === 'paid') {
+        trackPaywall('buy_ok', { source, detail: `${plan.durationDays}d` })
         setPhase('activating')
         startPolling(res.transactionId, session)
       } else if (result === 'cancelled') {
         // keep the sheet open — the user may pick another plan
+        trackPaywall('buy_cancel', { source })
       } else {
+        trackPaywall('buy_failed', { source, detail: 'invoice' })
         setPhase('error')
       }
     } catch {
+      trackPaywall('buy_failed', { source, detail: 'checkout' })
       if (mountedRef.current && session === sessionRef.current) setPhase('error')
     } finally {
       if (mountedRef.current && session === sessionRef.current) setBusy(false)
@@ -214,6 +224,7 @@ export function PaywallSheet({ open, onClose, subtitle, replyFrom }: PaywallShee
   // Called by TonPaysPaymentStep once its own poll sees `status === 'paid'` —
   // identical success path to the Stars flow's startPolling above.
   const handleTonpaysPaid = async () => {
+    trackPaywall('buy_ok', { source, detail: 'tonpays' })
     const session = sessionRef.current
     await usePremiumStore.getState().refresh()
     if (!mountedRef.current || session !== sessionRef.current) return

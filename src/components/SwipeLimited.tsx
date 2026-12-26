@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { t } from '../i18n.js'
 import { formatCountdown } from '../utils/premium.js'
 import { Button, Icon } from './ui/index.js'
+import { trackPaywall } from '../paywallTrack.js'
 
 const WINDOW_MS = 4 * 60 * 60 * 1000
 const RING_R = 66
@@ -15,7 +16,7 @@ interface Props {
   /** Fired once when the countdown reaches zero. */
   onExpired: () => void
   onGetPremium: () => void
-  /** Swipes per window for this user (20 for women, 10 otherwise). */
+  /** Swipes per window for this user (30 on the first day, then 20 for women, 10 otherwise). */
   limit: number
 }
 
@@ -23,6 +24,11 @@ export function SwipeLimited({ resetAt, onExpired, onGetPremium, limit }: Props)
   const [now, setNow] = useState(() => Date.now())
   const left = Math.max(0, new Date(resetAt).getTime() - now)
   const expired = left <= 0
+
+  useEffect(() => {
+    trackPaywall('limit_view', { detail: String(limit) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000)

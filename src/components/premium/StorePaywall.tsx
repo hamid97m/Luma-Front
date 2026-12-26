@@ -9,11 +9,13 @@ import {
 import { useAuthStore, usePremiumStore } from '../../store.js'
 import { Icon, Sheet } from '../ui'
 import { ReplyFreeCard, type ReplyFrom } from './ReplyFreeCard.js'
+import { trackPaywall, type PaywallSource } from '../../paywallTrack.js'
 
 interface Props {
   onClose: () => void
   subtitle?: string
   replyFrom?: ReplyFrom
+  source?: PaywallSource
 }
 
 type Notice = { tone: 'error' | 'info'; text: string }
@@ -26,7 +28,7 @@ interface Shown {
 
 // Android app: Premium is bought through the build's store (Cafe Bazaar or
 // Myket), at the store's own prices. Replaces the Stars / card checkout.
-export function StorePaywall({ onClose, subtitle, replyFrom }: Props) {
+export function StorePaywall({ onClose, subtitle, replyFrom, source }: Props) {
   const store = nativeStore()
   const status = usePremiumStore((s) => s.status)
   const storeName = store ? t.premium.store.names[store] : ''
@@ -67,7 +69,10 @@ export function StorePaywall({ onClose, subtitle, replyFrom }: Props) {
       .then((map) => { if (!cancelled) setPrices(map) })
       .catch((err: unknown) => {
         if (cancelled) return
-        if (err instanceof NativeError && err.code === 'unavailable') setStoreMissing(true)
+        if (err instanceof NativeError && err.code === 'unavailable') {
+          setStoreMissing(true)
+          trackPaywall('store_missing', { source, detail: 'prices' })
+        }
         setPrices({})
       })
     return () => { cancelled = true }
@@ -118,7 +123,14 @@ export function StorePaywall({ onClose, subtitle, replyFrom }: Props) {
     haptic.impact('medium')
     setBusy(true)
     setNotice(null)
+    const days = `${selected!.durationDays}d`
+    trackPaywall('buy_tap', { source, detail: days })
     const result = await buyStoreProduct(sku, userId)
+    // Recorded even when the sheet is gone: the outcome is what matters.
+    if (result.kind === 'cancelled') trackPaywall('buy_cancel', { source })
+    else if (result.kind === 'failed') trackPaywall(result.code === 'unavailable' ? 'store_missing' : 'buy_failed', { source, detail: result.code })
+    else if (result.delivery === 'granted') trackPaywall('buy_ok', { source, detail: days })
+    else trackPaywall('buy_failed', { source, detail: `delivery:${result.delivery}` })
     if (!mounted.current) return
     setBusy(false)
     if (result.kind === 'cancelled') return

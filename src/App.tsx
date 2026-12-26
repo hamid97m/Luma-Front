@@ -604,7 +604,7 @@ export function App() {
     <>
       {showSupport && <Support onClose={() => setShowSupport(false)} />}
       {/* ?screen=plans deep link — the plans sheet self-refreshes plans on open. */}
-      <PaywallSheet open={plansOpen} onClose={() => setPlansOpen(false)} />
+      <PaywallSheet open={plansOpen} onClose={() => setPlansOpen(false)} source="deeplink" />
       <InviteSheet />
       {askDeepLink?.kind === 'answer' && (
         <AskMember recipientId={askDeepLink.recipientId} onClose={closeAskDeepLink} />
