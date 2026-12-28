@@ -51,6 +51,8 @@ describe('Onboarding gender confirmation', () => {
     fireEvent.click(screen.getByRole('button', { name: 'بله، درسته' }))
 
     expect(screen.queryByText('مطمئنی؟')).toBeNull()
-    expect(screen.getByText('همه')).toBeTruthy() // looking-for options
+    // Persian: no "interested in" step — straight on to interests.
+    expect(screen.queryByText('همه')).toBeNull()
+    expect(screen.getByText('☕ قهوه')).toBeTruthy()
   })
 })

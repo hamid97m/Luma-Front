@@ -11,7 +11,8 @@ import { VERIFIED_COLOR } from '../components/verified/colors.js'
 import { Card, IconButton, Icon, Sheet } from '../components/ui/index.js'
 import type { IconName } from '../components/ui/index.js'
 import { haptic } from '../telegram.js'
-import { t } from '../i18n.js'
+import { t, useLocaleStore } from '../i18n.js'
+import { autoLookingFor } from '../utils/autoLookingFor.js'
 import { isValidName, nameHasDigit } from '../utils/validateName.js'
 import { cityError } from '../utils/validateCity.js'
 import { icebreakerPromptIndex } from '../utils/icebreaker.js'
@@ -151,6 +152,11 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
     setTags(next)
     save({ interests: next })
   }
+
+  // Persian-language men and women are not asked who they are interested in
+  // (it follows from their gender), so the row is not shown to them.
+  const locale = useLocaleStore((s) => s.locale)
+  const showLookingFor = autoLookingFor(locale, gender) === null
 
   const pickLookingFor = (l: UserProfile['looking_for']) => {
     if (l === lookingFor) return
@@ -504,21 +510,25 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
             })}
           </div>
           <p className="text-txt2 text-xs mt-1.5">{t.myProfile.genderLocked}</p>
-          <FieldLabel className="mt-4">{t.myProfile.lookingForLabel}</FieldLabel>
-          <div className="flex gap-1.5">
-            {([['men', t.onboarding.prefOptions[0]], ['women', t.onboarding.prefOptions[1]], ['everyone', t.onboarding.prefOptions[2]]] as const).map(([val, label]) => {
-              const selected = lookingFor === val
-              return (
-                <button
-                  key={val}
-                  onClick={() => pickLookingFor(val)}
-                  className={`flex-1 rounded-m3-md py-2.5 text-[13px] font-semibold transition-colors cursor-pointer ${selected ? 'bg-primary text-white' : 'bg-bg text-txt border border-outline'}`}
-                >
-                  {label}
-                </button>
-              )
-            })}
-          </div>
+          {showLookingFor && (
+            <>
+              <FieldLabel className="mt-4">{t.myProfile.lookingForLabel}</FieldLabel>
+              <div className="flex gap-1.5">
+                {([['men', t.onboarding.prefOptions[0]], ['women', t.onboarding.prefOptions[1]], ['everyone', t.onboarding.prefOptions[2]]] as const).map(([val, label]) => {
+                  const selected = lookingFor === val
+                  return (
+                    <button
+                      key={val}
+                      onClick={() => pickLookingFor(val)}
+                      className={`flex-1 rounded-m3-md py-2.5 text-[13px] font-semibold transition-colors cursor-pointer ${selected ? 'bg-primary text-white' : 'bg-bg text-txt border border-outline'}`}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+            </>
+          )}
         </InfoCard>
 
         {/* Interests */}

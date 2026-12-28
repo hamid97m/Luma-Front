@@ -47,8 +47,6 @@ describe('Onboarding photo editor wiring', () => {
     fireEvent.click(screen.getByRole('button', { name: 'بله، درسته' })) // gender lock confirmation
 
     // Step 4: looking-for preference (required).
-    fireEvent.click(screen.getByText('همه'))
-    clickContinue()
 
     // Step 5: interests (required, at least 3).
     fireEvent.click(screen.getByText('☕ قهوه'))

@@ -10,6 +10,7 @@ import { cityError, isValidCity } from '../utils/validateCity.js'
 import { signupErrorDetail, track, type SignupStep } from '../signupTrack.js'
 import { profileTextError, profileTextMessage } from '../utils/profileTextError.js'
 import { photoRejectCode, photoRejectMessage } from '../utils/photoRejectError.js'
+import { autoLookingFor } from '../utils/autoLookingFor.js'
 import { FaceCheckFlow, type FaceCheckOutcome } from '../components/faceVerify/FaceCheckFlow.js'
 
 interface State {
@@ -82,11 +83,17 @@ export function Onboarding({ onComplete, faceCheck = false }: Props) {
   // Face check step: on when auth asked for it, unless /status says it's off now.
   const [faceStep, setFaceStep] = useState(faceCheck)
   const [faceDone, setFaceDone] = useState(false)
-  const steps = faceStep ? FACE_STEPS : BASE_STEPS
-  const cur = steps[Math.min(step, steps.length - 1)]
   const [state, setState] = useState<State>({
     name: '', city: '', age: '', gender: '', pref: '', interests: [], bio: '',
   })
+  // Persian-language members are only asked their gender; who they are
+  // interested in follows from it (man → women, woman → men), so the "pref"
+  // step is left out. It stays for other languages and for non-binary.
+  const locale = useLocaleStore((s) => s.locale)
+  const skipPref = locale === 'fa' && state.gender !== 'nonbinary'
+  const allSteps = faceStep ? FACE_STEPS : BASE_STEPS
+  const steps = skipPref ? allSteps.filter((s) => s !== 'pref') : allSteps
+  const cur = steps[Math.min(step, steps.length - 1)]
   const [photoUploaded, setPhotoUploaded] = useState(false)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   // The cropped photo whose upload failed (+ why), kept so it can be sent again as-is.
@@ -182,7 +189,7 @@ export function Onboarding({ onComplete, faceCheck = false }: Props) {
           location: state.city.trim(),
           age: Number(state.age),
           gender: state.gender as 'man' | 'woman' | 'nonbinary',
-          looking_for: state.pref as 'men' | 'women' | 'everyone',
+          looking_for: autoLookingFor(locale, state.gender) ?? (state.pref as 'men' | 'women' | 'everyone'),
           bio: state.bio.trim() || null,
           interests: state.interests,
           // The language chosen on first open (or the Telegram-mapped default).

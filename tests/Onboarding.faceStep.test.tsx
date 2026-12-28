@@ -42,8 +42,6 @@ async function finishInterests() {
   fireEvent.click(screen.getByText('زن'))
   clickContinue()
   fireEvent.click(screen.getByRole('button', { name: 'بله، درسته' }))
-  fireEvent.click(screen.getByText('همه'))
-  clickContinue()
   fireEvent.click(screen.getByText('☕ قهوه'))
   fireEvent.click(screen.getByText('✈️ سفر'))
   fireEvent.click(screen.getByText('🎵 موسیقی'))
@@ -64,7 +62,7 @@ describe('Onboarding face-check step', () => {
     const { container } = render(<Onboarding onComplete={vi.fn()} faceCheck />)
     await waitFor(() => expect(faceApi.status).toHaveBeenCalled())
     // 8 progress segments with the face step.
-    expect(container.querySelectorAll('.h-1.flex-1.rounded-full')).toHaveLength(8)
+    expect(container.querySelectorAll('.h-1.flex-1.rounded-full')).toHaveLength(7)
     await finishInterests()
 
     const step = await screen.findByTestId('face-step')
@@ -87,7 +85,7 @@ describe('Onboarding face-check step', () => {
 
   it('no face step when the flag is off', async () => {
     const { container } = render(<Onboarding onComplete={vi.fn()} />)
-    expect(container.querySelectorAll('.h-1.flex-1.rounded-full')).toHaveLength(7)
+    expect(container.querySelectorAll('.h-1.flex-1.rounded-full')).toHaveLength(6)
     await finishInterests()
     expect(screen.queryByTestId('face-step')).toBeNull()
     expect(container.querySelector('input[type="file"]')).not.toBeNull()
@@ -97,7 +95,7 @@ describe('Onboarding face-check step', () => {
   it('drops the face step when /status says signupStep is off', async () => {
     faceApi.status.mockResolvedValue({ required: false, state: 'none', verifiedAt: null, signupStep: false })
     const { container } = render(<Onboarding onComplete={vi.fn()} faceCheck />)
-    await waitFor(() => expect(container.querySelectorAll('.h-1.flex-1.rounded-full')).toHaveLength(7))
+    await waitFor(() => expect(container.querySelectorAll('.h-1.flex-1.rounded-full')).toHaveLength(6))
     await finishInterests()
     expect(screen.queryByTestId('face-step')).toBeNull()
     expect(container.querySelector('input[type="file"]')).not.toBeNull()

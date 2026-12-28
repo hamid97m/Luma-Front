@@ -34,8 +34,6 @@ async function goToPhotoStep() {
   fireEvent.click(screen.getByText('زن'))
   clickContinue()
   fireEvent.click(screen.getByRole('button', { name: 'بله، درسته' })) // gender lock confirmation
-  fireEvent.click(screen.getByText('همه'))
-  clickContinue()
   fireEvent.click(screen.getByText('☕ قهوه'))
   fireEvent.click(screen.getByText('✈️ سفر'))
   fireEvent.click(screen.getByText('🎵 موسیقی'))
@@ -63,7 +61,7 @@ describe('Onboarding signup tracking', () => {
     render(<Onboarding onComplete={vi.fn()} />)
     await goToPhotoStep()
     const steps = vi.mocked(track).mock.calls.filter(([n]) => n === 'step_view').map(([, o]) => o?.step)
-    expect(steps).toEqual(['name', 'city', 'age', 'gender', 'pref', 'interests', 'photo'])
+    expect(steps).toEqual(['name', 'city', 'age', 'gender', 'interests', 'photo'])
   })
 
   it('reports the pick and a failed upload by status, without the error text', async () => {

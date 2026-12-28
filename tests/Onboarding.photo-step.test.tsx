@@ -34,8 +34,6 @@ async function goToPhotoStep() {
   fireEvent.click(screen.getByText('زن'))
   clickContinue()
   fireEvent.click(screen.getByRole('button', { name: 'بله، درسته' })) // gender lock confirmation
-  fireEvent.click(screen.getByText('همه'))
-  clickContinue()
   fireEvent.click(screen.getByText('☕ قهوه'))
   fireEvent.click(screen.getByText('✈️ سفر'))
   fireEvent.click(screen.getByText('🎵 موسیقی'))
