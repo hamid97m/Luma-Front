@@ -37,14 +37,13 @@ describe('Onboarding "interested in" step by language', () => {
   })
   afterEach(() => useLocaleStore.setState({ locale: initial }))
 
-  it('Persian + non-binary is still asked', async () => {
+  it('offers only woman and man', async () => {
     useLocaleStore.setState({ locale: 'fa' })
     render(<Onboarding onComplete={vi.fn()} />)
     await goToGenderStep()
-    fireEvent.click(screen.getByText(t.onboarding.genders[2]))
-    clickContinue()
-    fireEvent.click(screen.getByRole('button', { name: t.onboarding.genderConfirmYes }))
-    await waitFor(() => expect(screen.getByText(t.onboarding.prefOptions[2])).toBeTruthy())
+    expect(screen.getByText(t.onboarding.genders[0])).toBeTruthy()
+    expect(screen.getByText(t.onboarding.genders[1])).toBeTruthy()
+    expect(screen.queryByText(t.onboarding.genders[2])).toBeNull()
   })
 
   it('English is still asked', async () => {

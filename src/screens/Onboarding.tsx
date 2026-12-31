@@ -419,7 +419,8 @@ export function Onboarding({ onComplete, faceCheck = false }: Props) {
             <>
               <h2 className="text-[28px] font-medium leading-tight text-txt">{t.onboarding.iAm}</h2>
               <div className="flex flex-col gap-2.5">
-                {([['woman', t.onboarding.genders[0]], ['man', t.onboarding.genders[1]], ['nonbinary', t.onboarding.genders[2]]] as const).map(([val, label]) => {
+                {/* Only woman and man are offered: «غیره» was picked by mistake (mostly by men). */}
+                {([['woman', t.onboarding.genders[0]], ['man', t.onboarding.genders[1]]] as const).map(([val, label]) => {
                   const selected = state.gender === val
                   return (
                     <button

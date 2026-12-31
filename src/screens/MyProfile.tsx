@@ -495,7 +495,8 @@ export function MyProfile({ onOpenSupport }: { onOpenSupport: () => void }) {
         <InfoCard>
           <FieldLabel>{t.myProfile.genderLabel}</FieldLabel>
           <div className="flex gap-1.5">
-            {([['woman', t.onboarding.genders[0]], ['man', t.onboarding.genders[1]], ['nonbinary', t.onboarding.genders[2]]] as const).map(([val, label]) => {
+            {/* «غیره» is no longer offered at signup; it shows only for a member who already has it. */}
+            {([['woman', t.onboarding.genders[0]], ['man', t.onboarding.genders[1]], ['nonbinary', t.onboarding.genders[2]]] as const).filter(([val]) => val !== 'nonbinary' || gender === 'nonbinary').map(([val, label]) => {
               const selected = gender === val
               return (
                 <button
